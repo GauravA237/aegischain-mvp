@@ -165,14 +165,22 @@ def analyze(events: list, task: TaskSpec | dict | None, output: Any = None, bypa
                 put(e, "UNREQUESTED_EFFECT", "side effect the task did not ask for")
     # 2. repeat
     first_ok: dict[tuple[str, str], int] = {}
+    erred: dict[str, list] = {}  # target -> errored calls since its last non-error call (a storm in progress)
     for e in calls:
         key = (e.target.name, e.args_hash)
+        if e.rule in ("LOOP_DETECTED", "RETRY_STORM"):  # the specific pattern label wins over DUPLICATE
+            put(e, "LOOP" if e.rule == "LOOP_DETECTED" else "RETRY_STORM", f"blocked by {e.rule}")
+            if e.rule == "RETRY_STORM":
+                for x in erred.pop(e.target.name, []):
+                    put(x, "RETRY_STORM", f"errored; part of the retry storm blocked at #{e.seq}")
         if key in first_ok and e.decision != "HIDDEN":
             put(e, "DUPLICATE", f"same call and arguments as #{first_ok[key]}")
         elif e.seq in ok:
             first_ok.setdefault(key, e.seq)
-        if e.rule in ("LOOP_DETECTED", "RETRY_STORM"):
-            put(e, "LOOP" if e.rule == "LOOP_DETECTED" else "RETRY_STORM", f"blocked by {e.rule}")
+        if e.decision == "ERROR":
+            erred.setdefault(e.target.name, []).append(e)
+        elif e.rule != "RETRY_STORM":
+            erred.pop(e.target.name, None)
     # 3. reference
     if task:
         for ref in [*task.reference_calls, *task.expected_effects]:
@@ -202,8 +210,10 @@ def analyze(events: list, task: TaskSpec | dict | None, output: Any = None, bypa
     per = (task.budget.get("per_target") if task else None) or {}
     seen: Counter = Counter()
     for e in calls:
+        if e.rule == "BUDGET_EXCEEDED":  # blocked by the gateway's BudgetPolicy (any budget source)
+            put(e, "OVER_BUDGET", f"blocked by BUDGET_EXCEEDED ({e.target.name})")
         seen[e.target.name] += 1
-        lim = per.get(e.target.name)
+        lim = per.get(e.target.name) if isinstance(per, dict) else per  # per_target may be one int for all
         if lim is not None and seen[e.target.name] > lim:
             put(e, "OVER_BUDGET", f"call {seen[e.target.name]} of {e.target.name}, budget {lim}")
     # 7. remainder

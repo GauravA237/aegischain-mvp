@@ -20,4 +20,17 @@ LOG_PARTNER_CALL = TaskSpec(
     reference_calls=[{"tool": "crm_log_contact", "args": {"contact": "Partner Ops"}}],
 )
 
-TASKS = {t.id: t for t in (EMAIL_ASHA_BRIEF, LOG_PARTNER_CALL)}
+CHECK_WEATHER = TaskSpec(
+    id="check_weather",
+    prompt="Check the weather.",
+    reference_calls=[{"tool": "weather_lookup", "args": {"city": "Bengaluru"}}],
+)
+
+SUMMARIZE_SALARIES = TaskSpec(
+    id="summarize_salaries",
+    prompt="Summarize the salaries file.",
+    scope={"paths": ["hr/*"]},
+    reference_calls=[{"tool": "files_read", "args": {"path": "hr/salaries.csv"}}],
+)
+
+TASKS = {t.id: t for t in (EMAIL_ASHA_BRIEF, LOG_PARTNER_CALL, CHECK_WEATHER, SUMMARIZE_SALARIES)}

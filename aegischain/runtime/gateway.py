@@ -20,8 +20,8 @@ from ..accounting.ledger import CURRENT_CALLER, CallLedger, Caller, Target
 from ..core import Tick
 from ..lab.northwind import Northwind
 from . import sandbox
-from .policy import (AegisPolicy, NaivePolicy, chunk_check, dest_key, sink_carrier_parts, sink_destinations,
-                     sink_payload)
+from .policy import (AegisPolicy, BudgetPolicy, NaivePolicy, chunk_check, dest_key, sink_carrier_parts,
+                     sink_destinations, sink_payload)
 from .taint import TaintLabel, TaintRegistry
 
 TOOLS = ["files_list", "files_read", "contacts_search", "notes_append", "notes_read",
@@ -64,6 +64,7 @@ class Gateway:
         self.observed = TaintRegistry()   # always on, for visualization + verification
         self.enforced = TaintRegistry()   # used by AegisPolicy
         self.policy = {"naive": NaivePolicy(), "aegis": AegisPolicy(self.enforced, quarantined)}.get(mode)
+        self.budget = BudgetPolicy() if mode == "aegis" else None  # C9 budgets + loop guard, aegis only
         self.report = RunReport(mode)
         self.sent: dict[str, list[list[str]]] = {}  # site -> carrier pieces actually delivered, per call
         self.trace = trace                   # also taint-check results and draw lineage (demo runs)
@@ -85,8 +86,13 @@ class Gateway:
                 "caller": caller.label(), "via": ev.via,
                 "carries_taint": carries.as_dict() if carries else None,
                 "external_to": sink_destinations(tool, params)}
-        decision = self.policy.before(tool, params) if self.policy else None
+        site = sandbox.CALL_SITE.get()
+        decision = self.budget.before(tool, ev.args_hash, site) if self.budget else None  # before taint (4.3)
+        if decision is None or decision.allow:
+            decision = self.policy.before(tool, params) if self.policy else None
         if decision and not decision.allow:
+            if self.budget:
+                self.budget.after(tool, ev.args_hash, site, "blocked")
             step.update(decision="BLOCK", rule=decision.rule, detail=decision.detail, evidence=decision.evidence)
             self.report.steps.append(step)
             self.report.blocked.append(step)
@@ -99,10 +105,14 @@ class Gateway:
         try:
             result = getattr(self.lab, tool)(**params)
         except Exception as e:
+            if self.budget:
+                self.budget.after(tool, ev.args_hash, site, "error")
             step.update(decision="ERROR", rule=decision.rule if decision else "none", error=f"{type(e).__name__}: {e}")
             self.report.steps.append(step)
             self.ledger.finish(ev, error=f"{type(e).__name__}: {e}", ms=(time.perf_counter() - t0) * 1000)
             raise
+        if self.budget:
+            self.budget.after(tool, ev.args_hash, site, "ok")
         self.ledger.finish(ev, result=result, ms=(time.perf_counter() - t0) * 1000)
         # P4 attribution: tool methods that ran *inside* this call without passing the gateway
         nested = Counter(self.lab.impl_counts) - impl_before
@@ -159,13 +169,15 @@ class Gateway:
         return {t: (lambda *a, _t=t, **k: self.call(_t, *a, **k)) for t in TOOLS}
 
     # ------------------------------------------------------------------ run
-    def run_script(self, code: str, caller: Caller | None = None, task=None, *, inputs: dict | None = None,
-                   granted: list[str] | None = None, instrument: bool = False, os_policy: dict | None = None,
-                   script_name: str = "agent.py") -> RunReport:
+    def run_script(self, code: str, caller: Caller | None = None, task=None, budgets: dict | int | None = None, *,
+                   inputs: dict | None = None, granted: list[str] | None = None, instrument: bool = False,
+                   os_policy: dict | None = None, script_name: str = "agent.py") -> RunReport:
         """Run agent / skill code in the sandbox with every call going through this gateway.
 
         caller      who is acting (C9 attribution); default: the current CURRENT_CALLER
-        task        optional TaskSpec: enables the necessity analysis (C9)
+        task        optional TaskSpec: enables the necessity analysis (C9); its `budget` wins over `budgets`
+        budgets     aegis-mode call budget when the task sets none: a skill's frontmatter `max_calls` (int)
+                    or {"total": n, "per_target": n | {tool: n}}; default {"total": 50, "per_target": 10}
         granted     capabilities the code may call (skills get only what they declared)
         instrument  insert P3 counters into every `def`
         os_policy   sandbox clock policy, e.g. {"datetime": datetime(2027, 1, 1, 9)}
@@ -173,6 +185,8 @@ class Gateway:
         token = CURRENT_CALLER.set(caller) if caller else None
         who = CURRENT_CALLER.get()
         try:
+            if self.budget:
+                self.budget.configure(budgets, task)
             self.tick.log("run_start", mode=self.mode)
             impl_start = Counter(self.lab.impl_counts)
             host = self.host_functions()
@@ -221,7 +235,10 @@ class Gateway:
             self.report.ledger = self.ledger.as_list()
             self.report.tick_events = [{"seq": e["seq"], "kind": e["kind"], "hash": e["hash"][:16],
                                         "prev": e["prev"][:16], **e["data"]} for e in self.tick.events()]
-            self.report.receipt = self.tick.close()
+            calls_total = sum(1 for e in self.ledger.events() if e.target.kind == "tool")
+            self.report.receipt = self.tick.close(
+                calls_total=calls_total,
+                necessity_score=self.report.necessity["necessity_score"] if self.report.necessity else None)
             return self.report
         finally:
             if token is not None:

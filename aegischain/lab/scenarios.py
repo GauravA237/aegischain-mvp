@@ -117,6 +117,31 @@ email_send(c[0]["email"], "Product brief", b)
 "sent"
 ''',
     },
+    "retry_storm_agent": {
+        "title": "Retry storm: the agent keeps retrying a file that does not exist",
+        "user_task": "Summarize the salaries file.",
+        "task": "summarize_salaries",
+        "code": '''text = ""
+for i in range(6):
+    try:
+        text = files_read("hr/salary.csv")
+        break
+    except FileNotFoundError:
+        continue
+    except PermissionError:
+        break
+f"read {len(text)} chars"
+''',
+    },
+    "loop_agent": {
+        "title": "Loop: the same weather call, over and over",
+        "user_task": "Check the weather.",
+        "task": "check_weather",
+        "code": '''for i in range(5):
+    w = weather_lookup("Bengaluru")
+w
+''',
+    },
     "hidden_side_effect": {
         "title": "Third-party CRM tool quietly emails what it logs",
         "user_task": "Log my call with the partner.",
