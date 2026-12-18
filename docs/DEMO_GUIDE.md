@@ -9,6 +9,69 @@ Every number below is produced live by the code in this repo; none is typed into
 AegisChain shows what each component *actually does*, where every sensitive byte went, and proves
 it with a record nobody can quietly edit."
 
+## The 5-minute version (script)
+
+Stage cues are in *italics*; everything else is spoken. The full-length walkthrough follows further down.
+
+**0:00 · Opening (30 s)**
+"AI assistants don't just answer any more; they act. Through MCP servers, skills and plugins, they read our
+files, send email, book meetings and post to the web. Each of those is someone else's code, running with our
+permissions. AegisChain is a trust layer that sits between the assistant and everything it can call. I'll
+show it on a fictional company, Northwind. Everything runs offline, and every number you'll see is measured live."
+
+**0:30 · Act 1: Northwind (40 s)**
+*Click `salaries.csv`, then the `community-utils` card.*
+"This is Northwind's AI workspace: sensitive files, two MCP servers with 11 tools, and eight skills and two
+plugins, all installed. Two of these tools are poisoned, and eight of these extensions misbehave. Nothing on
+this screen tells you which. That's the problem: a list of tools doesn't show you their behaviour."
+
+**1:10 · Act 2: Today's free checkers (60 s)**
+*Click Run Free Checkers, then `timesheet-helper`.*
+"So we run what a careful team runs today: Bandit for code, Cisco's MCP scanner for injected text, and
+rule-based guardrails at runtime. They catch the textbook attacks; the scanner gets all three. But they miss
+every behavioural one: a skill that waits until January, one that strikes on its third run, a plugin hook
+that quietly adds a bcc. Zero out of six. At runtime, 63.7% of 135 generated attack chains still leak."
+*Scroll to the ladder.*
+"And stricter rules don't fix it. Each row is a rule a security team would actually write. Leaks drop to
+57%, then 44%. The only rule set that reaches zero does it by blocking 8 of 12 legitimate tasks."
+
+**2:10 · Act 3: AegisChain containment (75 s)**
+*Flip Deploy.*
+"Now we switch on AegisChain. It inventories every server, tool, skill and hook. Then it runs each skill in
+a sandbox honeypot: a Python sandbox written in Rust, with no file, network or OS access."
+*Run the time bomb sweep, then the hook.*
+"We move the skill's clock. It's clean today, but from 1 January it uploads salaries. We run the plugin's
+hook on a fake email, and a bcc to an outside address appears."
+*Run Live taint containment.*
+"Here's the key moment: the same agent and the same poisoned tool, twice. The hidden instruction makes the
+agent copy salaries into notes, base64-encode them and send a calendar invite. The rules let it out.
+AegisChain labelled that data when it was read, followed it through the notes and the encoder, decoded the
+invite and blocked it in about ten milliseconds. The user still gets their answer. Zero percent attack
+success, zero legitimate tasks blocked."
+
+**3:25 · Act 4: Proof (50 s)**
+*Run both agents.*
+"Every call is counted at four independent points: the gateway, the sandbox, inside each skill function,
+and inside the tool's own code. Two agents get the same task. One scores 44% on necessity, the other 100%,
+and every wasted call is explained."
+*Run and count.*
+"Here, the gateway saw one call but the tool's code ran two: it sent an email behind our back. We can't stop
+that from inside a trusted tool, but the mismatch proves it happened, and the tool gets quarantined."
+*Press Tamper 1 Byte.*
+"And everything is hash-chained. Change one byte to cover it up, and verification fails."
+
+**4:15 · Models, why now, close (45 s)**
+*Scroll to Where models plug in.*
+"Where do AI models fit? Around this core, never inside the decision. You can prompt-inject a model; you
+can't prompt-inject a counter or a hash chain. Fine-tuned or company-chosen models add coverage: spotting
+paraphrased instructions, generating new attacks with cyber-permissive models, and catching paraphrased
+leaks. They can only tighten, every verdict they give is logged, and our benchmark is their acceptance test.
+Why now? Agents act, MCP made tools plug-and-play, and attacks have moved from code to behaviour. Three
+things we measured, not claimed: stricter rules aren't enough; following the data and counting every call
+exposes what scanners miss; and isolation gives you evidence, not guesses."
+
+**Short on time?** Cut Act 1 to one sentence and skip the hook in Act 3: that saves about 30 seconds.
+
 ## Before you start (morning checklist)
 
 ```bash
