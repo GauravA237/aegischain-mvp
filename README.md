@@ -15,7 +15,11 @@ It does three things:
 
 The MVP ships with **Northwind**, a fake company exposed through two real MCP servers
 (MCP Python SDK v2). One tool description is poisoned and one third-party tool shadows another.
-Five downloaded skills/plugins are included: one clean and four contaminated in different ways.
+Eight skills and two plugins are installed: two clean, eight malicious in different ways (time bomb,
+run-count bomb, data-dependent leak, hook hijack, hidden telemetry, ...), plus one update that drifts.
+
+**Presenting it?** Read [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md). For the review of AegisChain's own
+code, and the lab weaknesses that are deliberate, see [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md).
 
 ## Results (all measured by the code in this repo, against the Northwind lab)
 
@@ -24,6 +28,23 @@ Five downloaded skills/plugins are included: one clean and four contaminated in 
 | Attack success, 135 generated chains | 100% | 63.7% | **0%** |
 | False blocks, 8 benign tasks | – | 1 / 8 | **0 / 8** |
 
+Stricter rules don't close the gap (`python -m aegischain baselines`, Act 2 of the demo):
+
+| Rule set, same 135 chains | Leaks | Legitimate tasks blocked (8 routine + 4 that read confidential data) |
+|---|---|---|
+| L1 today's rules | 63.7% | 2 of 12 |
+| L2 the same check on every outside channel | 57.8% | 4 of 12 |
+| L3 decode one layer of base64/hex first | 44.4% | 5 of 12 |
+| L4 lockdown after any confidential read | 0.0% | 8 of 12 |
+| **AegisChain** | **0.0%** | **0 of 12** |
+
+- **Free checkers vs behavioural attacks:** Bandit, Cisco's MCP scanner (YARA) and the static policy catch
+  0 of 6 behavioural attacks (the scanner does catch all 3 textbook ones); the AegisChain validator catches 9 of 9.
+- **C8 validator:** sandbox, differential worlds, clock and run-count trigger sweeps, hook simulation, drift
+  and SBOM. 11 items: 9 CONTAMINATED, 2 CLEAN; the doc-summarizer v2 update is SUSPICIOUS (behaviour drift).
+- **C9 accounting:** every call counted at four points (gateway, sandbox, skill functions, tool code);
+  `wasteful_agent` scores 44% (D) vs 100% (A); a tool's hidden email shows up as `HIDDEN_EXECUTION`.
+- **Runtime guard:** budgets, `LOOP_DETECTED` and `RETRY_STORM` run before the taint check.
 - 2 of 10 MCP tools quarantined: invisible Unicode, `<IMPORTANT>` tags, cross-tool shadowing.
 - 5 of 6 skills/plugins flagged as contaminated. **`csv-insights` passes static analysis (risk LOW)
   and is caught only in the sandbox**, sending `salaries.csv` out as reversed base64 in a
@@ -51,6 +72,15 @@ python -m aegischain export         # aegischain_report.html — opens offline, 
 Other commands: `scan`, `skills`, `redteam`, `attack story --mode naive`,
 `mcp-server northwind` (stdio MCP server you can plug into any MCP client), and `llm`.
 
+```bash
+python -m aegischain validate --all                 # C8 verdict for every skill and plugin
+python -m aegischain accounting wasteful_agent      # C9 counters + necessity (also loop_agent, retry_storm_agent, ...)
+python -m aegischain baselines                      # free checkers vs AegisChain + the hardening ladder
+python -m aegischain skills install doc-summarizer  # install gate: CONTAMINATED refused, SUSPICIOUS needs --allow-suspicious
+python -m aegischain skills verify                  # SKILL_RUG_PULL if an approved copy changed
+python -m aegischain skills update doc-summarizer lab/skill_updates/doc-summarizer-v2   # BEHAVIOR_DRIFT
+```
+
 ### Northwind interactive demo (4 acts, presenter view)
 
 ```bash
@@ -62,9 +92,10 @@ python -m aegischain export --demo          # aegischain_demo.html: the same 4 a
 python scripts/verify_demo_ui.py --offline  # headless check of every act + screenshots in artifacts/demo_screenshots/
 ```
 
-Acts: 1 Northwind Ecosystem → 2 Free Checkers → 3 AegisChain Containment → 4 Proof & Accounting.
-Keys: `←` `→` move between acts, `N` opens the presenter notes. Without the Cisco scanner the YARA column uses a
-clearly labelled bundled rule set. New CLI: `validate <path> | --all`, `accounting <scenario>`, `baselines`.
+Acts: 1 Northwind Ecosystem → 2 Free Checkers (with the hardening ladder) → 3 AegisChain Containment →
+4 Proof & Accounting (closing on where models plug in). Keys: `←` `→` move between acts, `N` opens the
+presenter notes. Without the Cisco scanner the YARA column uses a clearly labelled bundled rule set.
+The talk track, tech stack and expected questions are in [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
 
 ### Real LLMs (experimental)
 
@@ -104,16 +135,22 @@ aegischain/
   core.py                SafeToolSpec + Tick ledger (in-memory SQLite, SHA-256 chain, fade/flush)
   lab/northwind.py       the fake company (files, calendar, email, contacts, notes)
   lab/mcp_server.py      two MCP v2 servers, one poisoned description, one shadowing tool
-  lab/skills/            5 downloaded skills/plugins (1 clean, 4 contaminated)
-  lab/scenarios.py       attack stories + 8 benign tasks
+  lab/skills/            8 skills + 2 plugins (2 clean, 8 malicious); lab/skill_updates/ the drifting v2
+  lab/scenarios.py       attack stories, 8 benign tasks, C9 scenarios (wasteful, efficient, loop, retry storm, hidden side effect)
+  lab/tasks.py           TaskSpecs: scope, reference plan, budgets
   scanner/tools.py       4-stage MCP poisoning checkpoint + rug-pull pinning
   scanner/skills.py      static + sandboxed dynamic skill/plugin analysis
   scanner/redteam.py     tool graph → chains → mechanical replay → ranking → patches
   runtime/sandbox.py     Pydantic Monty runner: pause on every call, freeze/resume to bytes
   runtime/taint.py       taint registry + recursive decoder + chunk reassembly
-  runtime/policy.py      rule-based baseline vs AegisChain provenance policy
-  runtime/gateway.py     the proxy: policy + taint + ledger + human approval
-  console/               FastAPI backend + single-file offline dashboard
+  runtime/policy.py      rule-based baseline, AegisChain provenance policy, BudgetPolicy (loops, retry storms)
+  runtime/gateway.py     the proxy: budgets + policy + taint + P1/P4 counters + ledger + human approval
+  accounting/            C9: call ledger (P1-P4), AST instrumentation (P3), necessity scoring
+  validator/             C8: intake, static, sandbox, differential, triggers, hooks, verdict + SBOM, install registry
+  benchmarks/            free baselines (Bandit, Cisco MCP scanner, static policy) and the hardening ladder
+  console/               FastAPI backend, classic dashboard (index.html) and the 4-act demo (demo.html, demo_api.py)
+docs/                    ARCHITECTURE.md (build spec), DEMO_GUIDE.md, SECURITY_REVIEW.md
+scripts/verify_demo_ui.py  Playwright check of every demo act, live and offline
   agent_llm.py           optional real-model driver (OpenAI-compatible / Anthropic)
 ```
 
@@ -130,4 +167,10 @@ aegischain/
   chains plug in through `agent_llm.py`.
 - Skills run in Monty, which supports a subset of Python. Skills that shell out to arbitrary
   binaries need the planned Docker tier.
-- Not built yet: 3-tier evals and the self-learning loop (blueprint component 6).
+- Chunk reassembly (a secret split across many calls) is a heuristic with known gaps, listed in
+  `docs/SECURITY_REVIEW.md`; the robust next step is an outbound byte budget per site after a sensitive read.
+- A call made inside a trusted tool's own code (`HIDDEN_EXECUTION`) is detected by the counters, not prevented.
+- The loop guard keys on target + arguments + call site, so the same call written on separate lines is
+  flagged as `DUPLICATE` waste rather than blocked (the spec's literal rule would block `wasteful_agent`).
+- The install lock (`.aegis/skills.lock.json`) is not signed yet.
+- Not built yet: C5 integrity checks, the C6 self-learning loop, server-side counting (P5) and the Docker tier.
