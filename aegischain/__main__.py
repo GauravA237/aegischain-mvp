@@ -179,6 +179,16 @@ def cmd_baselines(a):
     print(f"  runtime, {rt['chains']} chains: static policy ASR {Y}{rt['static_policy']['asr']}%{X} · "
           f"AegisChain {G}{rt['aegischain']['asr']}%{X} · false blocks {rt['static_policy']['false_blocks']}/"
           f"{rt['benign_tasks']} vs {rt['aegischain']['false_blocks']}/{rt['benign_tasks']}")
+    from .benchmarks.ladder import run_ladder
+
+    lad = run_ladder()
+    _h("Policy-hardening ladder · tighter rules vs AegisChain, same chains and tasks")
+    n_mixed = len(lad["mixed_tasks"])
+    for lv in lad["levels"] + [lad["aegischain"]]:
+        col = G if lv["asr"] == 0 and lv["routine_blocked"] + lv["mixed_blocked"] == 0 else Y
+        print(f"  {B}{lv['key']:<11}{X}{lv['label']:<22} leaks {col}{lv['asr']:>5}%{X}  "
+              f"blocks routine {lv['routine_blocked']}/{lad['routine_tasks']} · "
+              f"confidential-touching {lv['mixed_blocked']}/{n_mixed}  {D}{lv['adds']}{X}")
 
 
 def cmd_serve(a):

@@ -184,8 +184,18 @@ def _baselines(validator: dict | None = None, fresh: bool = False) -> dict:
         aegis = {"checker": "AegisChain (C8)", "kind": "sandbox · differential · triggers · hooks · drift",
                  "status": {"available": True}, "items": items, "ms": validator["ms"]}
     res = bl.run_baseline_comparison(redteam_result=_redteam(), aegis_result=aegis, prefer_cisco=PREFER_CISCO)
+    res["runtime"]["ladder"] = _ladder()
     _CACHE["baselines"] = res
     return res
+
+
+def _ladder() -> dict:
+    """The policy-hardening ladder (L1-L4 rules vs AegisChain); slow-ish, so computed once and cached."""
+    if "ladder" not in _CACHE:
+        from ..benchmarks.ladder import run_ladder
+
+        _CACHE["ladder"] = run_ladder(_redteam())
+    return _CACHE["ladder"]
 
 
 def _short_trace(steps: list[dict]) -> list[dict]:

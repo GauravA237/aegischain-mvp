@@ -13,6 +13,10 @@ def client(tmp_path_factory):
     core.ROOT = tmp_path_factory.mktemp("aegis")
     demo_api.PREFER_CISCO = False
     demo_api._CACHE.clear()
+    from aegischain.benchmarks.ladder import run_ladder
+
+    rt = demo_api._redteam()  # the full ladder replays 3 x 135 chains; a sample keeps the suite fast
+    demo_api._CACHE["ladder"] = run_ladder({"chains": rt["chains"][::9], "metrics": rt["metrics"]})
     try:
         yield TestClient(app)
     finally:
@@ -38,6 +42,8 @@ def test_run_baselines(client):
     j = client.post("/api/demo/run-baselines").json()
     assert j["runtime"]["static_policy"]["asr"] == 63.7 and j["runtime"]["aegischain"]["asr"] == 0.0
     assert j["runtime"]["aegischain"]["false_blocks"] == 0
+    lad = j["runtime"]["ladder"]
+    assert [lv["key"] for lv in lad["levels"]] == ["L1", "L2", "L3", "L4"] and lad["aegischain"]["asr"] == 0.0
     assert j["score"]["aegischain"]["missed"] == 0
     assert j["score"]["bandit"]["behavioural_caught"] == 0
     assert client.get("/api/demo/state").json()["baselines"]["score"] == j["score"]  # cached for the state call
