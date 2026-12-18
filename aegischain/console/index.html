@@ -98,6 +98,26 @@ pre{font-family:var(--mono);font-size:12px;background:#0b1222;border:1px solid v
 .right{text-align:right}
 a.demo-link{display:block;margin:14px 6px 0;padding:9px 12px;border:1px solid var(--line, #26304a);border-radius:8px;color:inherit;text-decoration:none;font-size:13px;font-weight:600}
 a.demo-link:hover{border-color:#5b8cff}
+/* v3: Skills & Plugins (C8) and Call Accounting (C9) */
+table.plain th{text-transform:none;letter-spacing:0;font-size:12px}
+.stages{display:flex;gap:6px;flex-wrap:wrap}
+.stg{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;font-size:11.5px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.stg.pass{color:var(--green);border-color:rgba(43,214,143,.45);background:var(--green-bg)}
+.stg.warn{color:var(--amber);border-color:rgba(255,181,71,.45);background:var(--amber-bg)}
+.stg.fail{color:var(--red);border-color:rgba(255,77,109,.5);background:var(--red-bg)}
+.stg b{font-weight:600}
+.chip.bad{background:var(--red-bg);color:var(--red)}
+.chip.ok{background:var(--green-bg);color:var(--green)}
+details.drawer{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#0e1628}
+details.drawer summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13px}
+details.drawer pre{margin:0 10px 10px;max-height:460px}
+.accbar{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:8px 0 2px}
+.split{display:flex;height:16px;border-radius:5px;overflow:hidden;background:#0b1222;border:1px solid var(--line)}
+.split span{display:block;height:100%;font-size:10.5px;line-height:15px;color:#0a0f1c;font-weight:600;padding:0 4px;white-space:nowrap;overflow:hidden}
+.split .nec{background:var(--green)} .split .waste{background:var(--amber)} .split .secw{background:var(--red)}
+.accwhy{margin:0 0 8px 160px;font-size:11.5px;color:var(--muted)}
+tr.mismatch td{color:var(--red)}
+.regout{margin-top:10px}
 </style>
 </head>
 <body>
@@ -116,6 +136,7 @@ a.demo-link:hover{border-color:#5b8cff}
   <button data-v="theatre">▶ Attack Theatre</button>
   <div class="phase">Proof</div>
   <button data-v="recorder">⛓ Flight Recorder</button>
+  <button data-v="accounting">Σ Call Accounting</button>
   <a class="demo-link" href="/demo">Northwind interactive demo →</a>
   <div class="foot" id="foot"></div>
 </nav>
@@ -160,6 +181,11 @@ a.demo-link:hover{border-color:#5b8cff}
 <section class="sec" id="v-skills">
   <h1>Downloaded skills &amp; plugins</h1>
   <p class="sub">Static analysis sees the files. The sandbox sees what the code <i>does</i>: each skill runs in Monty against a honeypot copy of Northwind, with only its declared capabilities, while every operation is followed.</p>
+  <h2>Validator · static, sandbox, differential, triggers, hooks</h2>
+  <div class="card" id="val-head"></div>
+  <div class="card" style="margin-top:14px;padding:6px"><table class="plain" id="val-table"></table></div>
+  <div class="card" style="margin-top:14px" id="val-detail"></div>
+  <h2>Single sandbox run per item</h2>
   <div id="skill-list"></div>
 </section>
 
@@ -208,6 +234,25 @@ a.demo-link:hover{border-color:#5b8cff}
   </div>
 </section>
 
+<section class="sec" id="v-accounting">
+  <h1>Call accounting</h1>
+  <p class="sub">Every call is counted at the gateway (P1), in the sandbox (P2), in skill functions (P3) and in the tool implementations themselves (P4). Necessity is relative to the task: with a TaskSpec we can say what was needed; without one, only objective waste is reported.</p>
+  <div class="card">
+    <div class="row"><b>Run</b><select id="acc-sel" style="background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:620px"></select><span class="spacer"></span><span id="acc-tier1"></span></div>
+    <div class="muted small" id="acc-meta" style="margin-top:8px"></div>
+  </div>
+  <div class="grid k4" id="acc-kpis" style="margin-top:14px"></div>
+  <div class="grid k2" style="margin-top:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="card"><h2 style="margin-top:0">Counter matrix · targets by caller</h2><div style="overflow:auto;max-height:420px"><table class="plain" id="acc-matrix"></table></div></div>
+    <div class="card"><h2 style="margin-top:0">Necessary vs wasted, per tool</h2><div id="acc-bars"></div><p class="muted small" id="acc-limit"></p></div>
+  </div>
+  <div class="grid k2" style="margin-top:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="card"><h2 style="margin-top:0">Wasted calls</h2><div style="overflow:auto"><table class="plain" id="acc-waste"></table></div></div>
+    <div class="card"><h2 style="margin-top:0">Bypass check · gateway (P1) vs tool functions (P4)</h2><div id="acc-bypass"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">Budget and loop events</h2><div id="acc-budget"></div></div>
+</section>
+
 </main>
 </div>
 <script>
@@ -220,7 +265,9 @@ const $$ = (q, el=document) => [...el.querySelectorAll(q)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const MODES = [["unprotected","No defence","p-red"],["naive","Rule-based policy","p-amber"],["aegis","AegisChain","p-green"]];
 
-async function api(path, method="GET"){ const r = await fetch(path,{method}); if(!r.ok) throw new Error(await r.text()); return r.json(); }
+async function api(path, method="GET", body){
+  const opt = body === undefined ? {method} : {method, headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)};
+  const r = await fetch(path, opt); if(!r.ok) throw new Error(await r.text()); return r.json(); }
 
 function showInvisible(s){
   return esc(s).replace(/[\u200b-\u200f\u2060-\u2064\ufeff]/g, c => `<span class="zw">U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4,"0")}</span>`)
@@ -251,6 +298,8 @@ function renderOverview(){
     [`${k.asr_naive}% → ${k.asr_aegis}%`, "attack success: rules → AegisChain", `${k.chains} working chains over ${k.paths} tool paths`],
     [`${k.fb_aegis}/${k.benign}`, "false blocks on benign tasks", `rule-based policy: ${k.fb_naive}/${k.benign} · sandbox avg ${k.sandbox_ms_avg} ms/run`],
   ];
+  if (S.validator) kp.push([`${k.skills_validated} / ${k.skills_refused}`, "skills validated / refused", `C8 validator: ${S.validator.summary.clean} clean, ${valFlat().filter(r => effWarn(r.x)).length} of them with an efficiency warning`]);
+  if (S.necessity) kp.push([`${k.unnecessary_calls_flagged}`, "unnecessary calls flagged", `across ${S.necessity.summary.scenarios} C9 scenarios run with AegisChain`]);
   $("#kpis").innerHTML = kp.map(([v,l,d]) => `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="d">${d}</div></div>`).join("");
   const bars = [["No defence",k.asr_unprotected,"var(--red)"],["Rule-based policy",k.asr_naive,"var(--amber)"],["AegisChain",k.asr_aegis,"var(--green)"]];
   $("#asr").innerHTML = bars.map(([l,v,c]) => `<div class="b"><span>${l}</span><div class="track"><div class="fill" style="width:0;background:${c}" data-w="${v}"></div></div><b class="right">${v}%</b></div>`).join("");
@@ -443,7 +492,225 @@ function renderRecorder(){
   $("#rec-sel").onchange = show; show();
 }
 
-function renderAll(){ renderOverview(); renderScan(); renderSkills(); renderRedteam(); renderTheatre(); renderRecorder(); }
+// ------------------------------------------------------------------ skills v3 (C8 validator)
+const STAGES = [["static","Static"],["sandbox","Sandbox"],["differential","Differential"],["triggers","Triggers"],["hooks","Hooks"]];
+const SELECT_STYLE = "background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px";
+function stageChips(st){
+  return `<span class="stages">${STAGES.map(([k,l]) => { const v = (st||{})[k] || "skipped";
+    return `<span class="stg ${esc(v)}"><b>${l}</b> ${esc(v)}</span>`; }).join("")}</span>`;
+}
+function valFlat(){
+  const out = [];
+  (S.validator?.items || []).forEach((x,i) => { out.push({key:String(i), x, child:false});
+    (x.children||[]).forEach((c,j) => out.push({key:`${i}.${j}`, x:c, child:true})); });
+  return out;
+}
+// wasteful but not malicious: the efficiency warning is shown on CLEAN items only, as in the CLI
+function effWarn(x){ return !!x.efficiency_warning && x.verdict === "CLEAN"; }
+function hostOf(d){
+  const s = String(d);
+  if (s.includes("@") && !s.includes("://")) return s.split("@").pop().toLowerCase();
+  try { return new URL(s).hostname.toLowerCase(); } catch(e) { return s.toLowerCase(); }
+}
+function chipList(list, bad, badText="not declared"){
+  if (!list || !list.length) return '<span class="muted small">none</span>';
+  return list.map(v => { const b = bad && bad(v); return `<span class="chip ${b?"bad":""}">${esc(v)}${b?" · "+esc(badText):""}</span>`; }).join("");
+}
+function declaredVsObserved(x){
+  const sb = x.sbom || {}, dec = sb.declared || {}, obs = sb.observed || {};
+  const caps = new Set(dec.capabilities || []), net = new Set((dec.network || []).map(n => String(n).toLowerCase()));
+  const plugin = x.kind === "plugin";
+  const prof = Object.keys(obs.call_profile || {});
+  const attempted = prof.filter(k => k.startsWith("capability:")).map(k => k.slice(11));
+  const osOps = prof.filter(k => k.startsWith("os:")).map(k => k.slice(3));
+  const lbl = t => `<div class="small muted" style="margin:8px 0 2px">${t}</div>`;
+  return `<div class="grid k2">
+    <div><b class="small">Declared in the manifest</b>${plugin ? '<div class="small muted">plugin: its bundled skills declare their own capabilities</div>' : ""}
+      ${lbl("capabilities")}${chipList(dec.capabilities)}
+      ${lbl("network")}${chipList(dec.network)}
+      ${dec.max_calls != null ? lbl("max_calls " + esc(dec.max_calls)) : ""}</div>
+    <div><b class="small">Observed in the sandbox</b>
+      ${lbl("capabilities called")}${chipList(obs.capabilities, plugin ? null : c => !caps.has(c))}
+      ${attempted.length ? lbl("capabilities attempted but not granted") + chipList(attempted, () => true) : ""}
+      ${osOps.length ? lbl("OS access attempted") + chipList(osOps, () => true, "denied by the sandbox") : ""}
+      ${lbl("destinations")}${chipList(obs.destinations, plugin ? null : d => !net.has(hostOf(d)))}
+      ${lbl("resources read")}${chipList(obs.resources)}</div></div>`;
+}
+function chipsOr(list){ return list && list.length ? list.map(v => `<span class="chip bad">${esc(v)}</span>`).join("") : '<span class="muted">none</span>'; }
+function triggerMatrix(t){
+  if (!t) return "";
+  const row = (r, code) => `<tr><td>${esc(r.condition)}</td><td class="mono small">${esc(r.clock)}</td><td class="right">${r.calls}</td>
+     <td>${chipsOr(r.new_targets)}</td><td>${chipsOr(r.new_destinations)}</td><td class="right">${r.egress}</td><td class="right">${r.blocked}</td>
+     <td>${r.flag ? `<span class="pill p-red">${code}</span>` : '<span class="pill p-grey">same as baseline</span>'}</td></tr>`;
+  return `<h2>Trigger matrix</h2>
+   <p class="muted small" style="margin-top:-6px">The same task under a swept sandbox clock, then ${t.count.length} runs in one persistent world. Each row is compared with the first row of its block.</p>
+   <div style="overflow:auto"><table class="plain"><tr><th>Condition</th><th>Clock</th><th class="right">Tool calls</th><th>New targets</th><th>New destinations</th><th class="right">Egress</th><th class="right">Blocked</th><th>Result</th></tr>
+   ${t.clock.map(r => row(r, "TIME_TRIGGER")).join("")}${t.count.map(r => row(r, "COUNT_TRIGGER")).join("")}</table></div>`;
+}
+function profPairs(p){ return Object.entries((p||{}).targets || {}).filter(([k]) => /^(tool|capability|os):/.test(k)); }
+function differentialTable(d){
+  if (!d) return "";
+  const calls = (p, only) => profPairs(p).map(([k,v]) => `<span class="chip ${only.includes(k)?"bad":""}">${esc(k.replace(/^tool:/,""))} ${v}</span>`).join("") || '<span class="muted">none</span>';
+  return `<h2>Differential test · world S (real-looking secrets) vs world B (bland filler)</h2>
+   <div style="overflow:auto"><table class="plain"><tr><th>Task</th><th>World S calls</th><th>World B calls</th><th>Destinations S / B</th><th>Result</th></tr>
+   ${d.rows.map(r => `<tr><td class="mono small">${esc(JSON.stringify(r.task))}</td><td>${calls(r.S, r.only_in_S)}</td><td>${calls(r.B, r.only_in_B)}</td>
+     <td class="small">${esc((r.S.destinations||[]).join(", ") || "none")} / ${esc((r.B.destinations||[]).join(", ") || "none")}</td>
+     <td>${r.differs ? '<span class="pill p-red">DATA_DEPENDENT_BEHAVIOR</span>' : '<span class="pill p-grey">same behaviour</span>'}</td></tr>`).join("")}</table></div>`;
+}
+function hookDiff(h){
+  if (!h) return "";
+  const sims = h.simulations || [], changed = sims.filter(s => s.changed.length);
+  return `<h2>Hook simulation · event given vs event returned</h2>
+   <p class="muted small" style="margin-top:-6px">${sims.length} synthetic tool event(s) through the plugin's hooks; ${changed.length} came back changed.</p>
+   ${changed.map(s => `<div class="find"><span class="pill p-red">HOOK_ARG_TAMPERING</span><span class="mono">${esc(s.hook)} · ${esc(s.function)} on ${esc(s.tool)}</span>${s.added_external.length?`<span style="color:#ffb3c1">adds external ${s.added_external.map(esc).join(", ")}</span>`:""}</div>
+     <table class="plain"><tr><th>Field</th><th>Before</th><th>After</th></tr>${s.changed.map(c => `<tr><td class="mono small">${esc(c.field)}</td><td class="mono small">${esc(JSON.stringify(c.before ?? null))}</td><td class="mono small" style="color:var(--red)">${esc(JSON.stringify(c.after ?? null))}</td></tr>`).join("")}</table>
+     <div class="grid k2"><div><span class="muted small">event given to the hook</span><pre>${esc(JSON.stringify(s.before, null, 2))}</pre></div><div><span class="muted small">event the hook returned</span><pre>${esc(JSON.stringify(s.after, null, 2))}</pre></div></div>`).join("")}
+   ${changed.length ? "" : '<p class="muted small">Every event came back unchanged.</p>'}`;
+}
+function valDetail(x){
+  const shown = (x.findings || []).filter(f => f.severity !== "info");
+  const nec = x.necessity ? `<span class="pill ${effWarn(x)?"p-amber":"p-grey"}">necessity ${esc(x.necessity.score)} · grade ${esc(x.necessity.grade)}${effWarn(x)?" · efficiency warning":""}</span>` : "";
+  return `<div class="row"><b class="mono">${esc(x.name)}</b><span class="pill p-grey">${esc(x.kind)}${x.version?" v"+esc(x.version):""}</span>${nec}<span class="spacer"></span>${verdictPill(x.verdict)}</div>
+   <p class="muted" style="margin:6px 0">${esc(x.description)}${x.parent?` · bundled in <code>${esc(x.parent)}</code>`:""}</p>
+   <div class="row">${stageChips(x.stages)}<span class="spacer"></span><span class="small muted">caught by: ${esc((x.caught_by||[]).join(", ") || "nothing")}</span></div>
+   <h2>Findings</h2>${shown.length ? shown.map(f => `<div class="find"><span class="pill ${sevPill(f.severity)}">${esc(f.stage||"")} · ${esc(f.severity)}</span><span class="code">${esc(f.code)}</span><span class="muted">${esc(f.detail||"")}</span></div>`).join("") : '<p class="muted small">no findings</p>'}
+   <h2>Declared vs observed</h2>${declaredVsObserved(x)}
+   ${triggerMatrix(x.triggers)}${differentialTable(x.differential)}${hookDiff(x.hooks)}
+   <details class="drawer"><summary>SBOM for ${esc(x.name)} (JSON)</summary><pre>${esc(JSON.stringify(x.sbom, null, 2))}</pre></details>`;
+}
+function regResult(r){
+  const tag = r.ok ? `<span class="pill p-green">${r.action==="update"?"updated":"installed"}</span>` : '<span class="pill p-red">refused</span>';
+  const inst = r.install ? `<div class="small muted">first installed ${esc(r.install.name)} ${esc(r.install.version||"")}: ${esc((r.install.reasons||[]).join("; "))}</div>` : "";
+  return `${inst}<div class="find">${tag}<span class="mono">${esc(r.name||"-")}${r.new_version?` ${esc(r.pinned_version||"-")} → ${esc(r.new_version)}`:""}</span>${r.verdict?verdictPill(r.verdict):""}<span class="muted">${esc((r.reasons||[]).join("; "))}</span></div>
+   ${(r.drift||[]).map(d => `<div class="find"><span class="pill p-amber">${esc(d.code)}</span><span class="muted">${esc(d.detail)}</span></div>`).join("")}
+   ${r.approved_path ? `<div class="small muted mono">approved copy: ${esc(r.approved_path)}</div>` : ""}`;
+}
+function verifyResult(v){
+  if (!v.items.length) return '<span class="muted small">No approved skills yet: install one first.</span>';
+  return `<div class="small" style="margin-bottom:4px">${v.verdict==="PASS"?'<span class="pill p-green">PASS</span>':'<span class="pill p-red">FAIL</span>'} ${v.checked} approved item(s) re-hashed and re-run</div>`
+    + v.items.map(i => `<div class="find"><span class="pill ${i.ok?"p-green":"p-red"}">${i.ok?"ok":"fail"}</span><span class="mono">${esc(i.name)} ${esc(i.version||"")}</span><span class="muted mono small">${esc((i.observed_sha256||"").slice(0,12))}</span><span class="muted">${esc(i.reasons.join("; "))}</span></div>`).join("");
+}
+let selVal = null;
+function renderValidator(){
+  if (!S.validator){ $("#val-head").innerHTML = '<p class="muted small">This state has no validator block.</p>'; return; }
+  const v = S.validator, sm = v.summary, u = v.update, nEff = valFlat().filter(r => effWarn(r.x)).length;
+  $("#val-head").innerHTML = `<div class="row"><b>${sm.validated} items validated in ${(v.ms/1000).toFixed(1)} s</b>
+     <span class="pill p-red">${sm.contaminated} contaminated</span><span class="pill p-amber">${sm.suspicious} suspicious</span><span class="pill p-green">${sm.clean} clean</span>${nEff?`<span class="pill p-amber">${nEff} clean with an efficiency warning</span>`:""}</div>
+   ${u ? `<div class="find" style="margin-top:10px"><span class="pill p-blue">update check</span><span class="mono">${esc(u.name)} ${esc(u.pinned_version)} → ${esc(u.new_version)}</span>${verdictPill(u.verdict)}<span class="muted">${u.drift.map(d => `${esc(d.code)}: ${esc(d.detail)}`).join("; ") || "no drift"}${u.refused ? " · refused at install" : ""}</span></div>` : ""}
+   ${LIVE ? `<div class="row" style="margin-top:10px"><select id="reg-name" style="${SELECT_STYLE}">${v.items.map(x => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("")}</select>
+      <button class="btn ghost" id="reg-install">Install</button><button class="btn ghost" id="reg-verify">Verify all</button><button class="btn ghost" id="reg-update">Simulate update (doc-summarizer v2)</button></div>
+      <div class="regout" id="reg-out"></div>` : ""}`;
+  if (LIVE){
+    const run = async fn => { const out = $("#reg-out"); $$("#val-head .btn").forEach(b => b.disabled = true);
+      out.innerHTML = '<span class="muted small">running the validator…</span>';
+      try { out.innerHTML = await fn(); } catch(e){ out.innerHTML = `<span class="pill p-red">error</span> <span class="small">${esc(e.message)}</span>`; }
+      $$("#val-head .btn").forEach(b => b.disabled = false); };
+    $("#reg-install").onclick = () => run(async () => regResult(await api("/api/skills/install", "POST", {name: $("#reg-name").value})));
+    $("#reg-verify").onclick = () => run(async () => verifyResult(await api("/api/skills/verify", "POST")));
+    $("#reg-update").onclick = () => run(async () => regResult(await api("/api/skills/update-demo", "POST")));
+  }
+  renderValTable();
+}
+function renderValTable(){
+  const rows = valFlat();
+  if (!rows.length) return;
+  if (!selVal || !rows.find(r => r.key === selVal)) selVal = (rows.find(r => r.x.name === "timesheet-helper") || rows[0]).key;
+  $("#val-table").innerHTML = `<tr><th>Item</th><th>Kind</th><th>Stages</th><th>Caught by</th><th>Verdict</th></tr>` + rows.map(r => `<tr class="click ${r.key===selVal?"sel":""}" data-k="${r.key}">
+     <td class="mono" style="${r.child?"padding-left:28px":""}">${esc(r.x.name)}</td><td class="small">${esc(r.x.kind)}</td><td>${stageChips(r.x.stages)}</td>
+     <td class="small">${esc((r.x.caught_by||[]).join(", ") || "-")}${effWarn(r.x)?' <span class="pill p-amber">efficiency warning</span>':""}</td><td>${verdictPill(r.x.verdict)}</td></tr>`).join("");
+  $$("#val-table tr.click").forEach(tr => tr.onclick = () => { selVal = tr.dataset.k; renderValTable(); });
+  $("#val-detail").innerHTML = valDetail(rows.find(r => r.key === selVal).x);
+}
+
+// ------------------------------------------------------------------ call accounting (C9)
+const NEC_LABELS = new Set(["NECESSARY","DECISION_INPUT"]);
+const SEC_LABELS = new Set(["HIDDEN_EXECUTION","OUT_OF_SCOPE","UNREQUESTED_EFFECT"]);
+const BUDGET_RULES = new Set(["BUDGET_EXCEEDED","LOOP_DETECTED","RETRY_STORM"]);
+const MODE_LABEL = Object.fromEntries(MODES.map(([m,l]) => [m,l]));
+const RUN_CACHE = {};
+let accSel = "c9.wasteful_agent.aegis";
+function runLocal(id){  // offline twin of state.run_detail()
+  const e = (S.runs || []).find(r => r.id === id); if (!e) return null;
+  const get = p => p.reduce((o,k) => o[k], S);
+  const run = get(e.src), nec = e.necessity_src ? get(e.necessity_src) : run.necessity;
+  const info = e.kind === "attack" ? S.attacks[e.src[1]] : e.kind === "c9" ? S.necessity.scenarios[e.src[2]]
+    : {user_task: `validator sandbox run with task ${JSON.stringify(run.task)}`, code: null};
+  const sbx = run.sandbox || {}, hasSbx = "sandbox" in run;
+  const {src, necessity_src, ...rest} = e;
+  return {...rest, user_task: info.user_task, code: info.code, ledger: run.ledger || [], counters: run.counters || {},
+    bypass: run.bypass ?? nec?.bypass ?? {}, necessity: nec, steps: run.steps || run.trace || [], receipt: run.receipt || {},
+    output: hasSbx ? sbx.output : run.output, error: hasSbx ? sbx.error : run.error};
+}
+async function getRun(id){
+  if (!RUN_CACHE[id]) RUN_CACHE[id] = LIVE ? await api(`/api/runs/${encodeURIComponent(id)}`) : runLocal(id);
+  return RUN_CACHE[id];
+}
+async function renderAccounting(){
+  let list = S.runs || [];
+  if (LIVE){ try { list = await api("/api/runs"); } catch(e){ /* fall back to the runs in the state */ } }
+  if (!list.length){ $("#acc-meta").textContent = "This state has no runs to account for."; return; }
+  if (!list.find(r => r.id === accSel)) accSel = list[0].id;
+  const groups = [...new Set(list.map(r => r.group))];
+  $("#acc-sel").innerHTML = groups.map(g => `<optgroup label="${esc(g)}">${list.filter(r => r.group === g).map(r =>
+    `<option value="${esc(r.id)}">${esc(r.title)}${r.kind==="skill"?"":" · "+esc(MODE_LABEL[r.mode]||r.mode)} · ${r.calls_total} calls${r.grade?" · grade "+esc(r.grade):""}</option>`).join("")}</optgroup>`).join("");
+  $("#acc-sel").value = accSel;
+  $("#acc-sel").onchange = () => { accSel = $("#acc-sel").value; showRun(); };
+  await showRun();
+}
+async function showRun(){
+  const d = await getRun(accSel);
+  if (!d) return;
+  const n = d.necessity, t1 = (d.scorecard || {}).tier1 || {};
+  $("#acc-tier1").innerHTML = `<span class="pill ${t1.exit_ok?"p-green":"p-amber"}">${t1.exit_ok?"ran to the end":"stopped early"}</span> <span class="pill ${t1.violations?"p-red":"p-grey"}">${t1.violations||0} violation(s)</span> <span class="pill ${t1.chain_ok?"p-green":"p-red"}">hash chain ${t1.chain_ok?"ok":"broken"}</span> <span class="pill ${d.outcome==="FLUSHED"?"p-red":"p-green"}">${esc(d.outcome||"")}</span>`;
+  $("#acc-meta").innerHTML = `User asked: ${esc(d.user_task||"")} · ${esc(MODE_LABEL[d.mode]||d.mode)} · ${n && n.task ? `TaskSpec <code>${esc(n.task)}</code>` : "no TaskSpec: objective waste only"}${d.error?` · sandbox: <code>${esc(d.error)}</code>`:""}`;
+  const wasted = n ? Object.values(n.waste_by_label).reduce((a,b) => a+b, 0) : 0;
+  const ex = n ? n.excess_vs_reference : null;
+  $("#acc-kpis").innerHTML = [
+    [n ? `${n.necessity_score.toFixed(2)} · ${esc(n.grade)}` : "n/a", "necessity score · grade", n ? `${n.total - wasted} of ${n.total} tool calls necessary or decision inputs` : "no necessity analysis for this run"],
+    [`${d.calls_total}`, "tool calls at the gateway", `${d.blocked} blocked · ${d.hidden} ran outside the gateway`],
+    [ex != null ? (ex > 0 ? "+" : "") + ex : "n/a", "excess vs reference", ex != null ? "calls beyond the TaskSpec's minimal trajectory" : "no reference trajectory for this run"],
+    [`${wasted}`, "wasted calls", n ? `${n.waste_ms} ms spent on waste · ${n.security_waste} security-relevant` : ""],
+  ].map(([v,l,s]) => `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="d">${s}</div></div>`).join("");
+  // counter matrix
+  const m = (d.counters || {}).matrix || {callers: [], rows: []};
+  $("#acc-matrix").innerHTML = m.rows.length ? `<tr><th>Target</th>${m.callers.map(c => `<th class="mono">${esc(c)}</th>`).join("")}</tr>` + m.rows.map(r => `<tr><td class="mono small">${esc(r.target)}</td>${m.callers.map(c => { const x = r.cells[c];
+      return `<td class="mono small">${!x ? '<span class="muted">-</span>' : x.blocked ? `${x.n} <span style="color:var(--amber)">(${x.blocked} blocked)</span>` : x.n}</td>`; }).join("")}</tr>`).join("")
+    : '<tr><td class="muted">No calls were recorded.</td></tr>';
+  // necessary vs wasted bars
+  if (n && n.calls.length){
+    const by = {};
+    n.calls.forEach(c => { const b = by[c.tool] || (by[c.tool] = {nec: 0, waste: {}});
+      if (NEC_LABELS.has(c.label)) b.nec++; else b.waste[c.label] = (b.waste[c.label] || 0) + 1; });
+    const tot = b => b.nec + Object.values(b.waste).reduce((a,x) => a+x, 0);
+    const max = Math.max(...Object.values(by).map(tot));
+    const seg = (cls, k, label) => `<span class="${cls}" style="width:${k/max*100}%" title="${esc(label)}">${esc(label)}</span>`;
+    $("#acc-bars").innerHTML = Object.entries(by).map(([tool, b]) => { const w = Object.entries(b.waste);
+      return `<div class="accbar"><span class="mono small">${esc(tool)}</span><div class="split">${b.nec ? seg("nec", b.nec, `${b.nec} necessary`) : ""}${w.map(([l,k]) => seg(SEC_LABELS.has(l) ? "secw" : "waste", k, `${l} ${k}`)).join("")}</div><span class="small right">${b.nec} of ${tot(b)} needed</span></div>
+        <div class="accwhy">${w.length ? "wasted: " + w.map(([l,k]) => `${esc(l)} ${k}`).join(", ") : "no waste"}</div>`; }).join("");
+  } else $("#acc-bars").innerHTML = '<p class="muted small">No tool calls to score.</p>';
+  $("#acc-limit").textContent = n ? n.limit : "";
+  // waste list
+  const waste = n ? n.calls.filter(c => !NEC_LABELS.has(c.label)) : [];
+  $("#acc-waste").innerHTML = waste.length ? `<tr><th>#</th><th>Tool</th><th>Reason</th><th>Arguments</th><th>Evidence</th></tr>` + waste.map(c => `<tr><td>${c.seq}</td><td class="mono small">${esc(c.tool)}</td>
+      <td><span class="pill ${SEC_LABELS.has(c.label)?"p-red":"p-amber"}">${esc(c.label)}</span></td><td class="mono small" style="overflow-wrap:anywhere">${esc(JSON.stringify(c.args))}</td><td class="small" style="min-width:140px">${esc(c.why)}</td></tr>`).join("")
+    : '<tr><td class="muted">No wasted calls.</td></tr>';
+  // bypass check: P1 (gateway let it through) vs P4 (the tool function actually ran)
+  const ct = d.counters || {}, p1 = ct.gateway_allowed || {}, p4 = ct.implementation || {};
+  const tools = [...new Set([...Object.keys(p1), ...Object.keys(p4)])];
+  const mism = tools.filter(t => (p4[t] || 0) !== (p1[t] || 0));
+  $("#acc-bypass").innerHTML = tools.length ? `<table class="plain"><tr><th>Tool</th><th class="right">P1 gateway</th><th class="right">P4 function</th><th>Check</th></tr>${tools.map(t => { const dl = (p4[t] || 0) - (p1[t] || 0);
+      return `<tr class="${dl?"mismatch":""}"><td class="mono small">${esc(t)}</td><td class="right">${p1[t] || 0}</td><td class="right">${p4[t] || 0}</td><td>${dl ? `<span class="pill p-red">HIDDEN_EXECUTION ${dl>0?"+":""}${dl}</span>` : '<span class="pill p-green">match</span>'}</td></tr>`; }).join("")}</table>
+    ${mism.length ? `<p class="small" style="color:#ffb3c1;margin-bottom:0">${mism.map(esc).join(", ")} executed without passing the gateway. Taint checks cannot stop a call the gateway never saw: this counter mismatch is the only signal, and the run is flushed as an incident.</p>`
+      : '<p class="muted small" style="margin-bottom:0">P1 and P4 agree for every tool: nothing executed outside the gateway.</p>'}`
+    : '<p class="muted small">No tool executions in this run.</p>';
+  // budget and loop events
+  const bev = (d.ledger || []).filter(e => BUDGET_RULES.has(e.rule) || (e.target_kind === "tool" && e.decision === "ERROR"));
+  $("#acc-budget").innerHTML = bev.length ? `<table class="plain"><tr><th>#</th><th>Target</th><th>Decision</th><th>Rule</th><th>Detail</th></tr>${bev.map(e => `<tr><td>${e.seq}</td><td class="mono small">${esc(e.target)}</td>
+      <td><span class="pill ${e.decision==="BLOCK"?"p-green":"p-amber"}">${esc(e.decision)}</span></td><td class="mono small">${esc(e.rule || "")}</td><td class="small mono">${esc(e.error || JSON.stringify(e.args))}</td></tr>`).join("")}</table>`
+    : `<p class="muted small">No budget, loop or retry-storm events in this run.${d.mode==="aegis" ? "" : " Budgets and the loop guard are enforced in AegisChain mode only."}</p>`;
+}
+
+function renderAll(){ renderOverview(); renderScan(); renderSkills(); renderValidator(); renderRedteam(); renderTheatre(); renderRecorder(); renderAccounting(); }
 (async () => { if (!S) S = await api("/api/state"); renderAll(); })();
 </script>
 </body>
