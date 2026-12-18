@@ -14,7 +14,7 @@ it with a record nobody can quietly edit."
 ```bash
 cd aegischain-mvp && source .venv/bin/activate
 python scripts/verify_demo_ui.py              # must end with "passed": true
-python -m aegischain serve --port 8123        # warm-up takes 30-45 s; start it 5 minutes early
+python -m aegischain serve --port 8123        # warm-up takes about 15-30 s; start it 5 minutes early
 # open http://127.0.0.1:8123/demo · N = presenter notes · ← → = move between acts
 python -m aegischain export --demo            # backup: aegischain_demo.html works offline, no server
 ```
