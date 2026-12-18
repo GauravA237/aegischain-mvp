@@ -162,13 +162,19 @@ def _line(r: dict) -> dict:
             "findings": [f["code"] for f in r["findings"] if f["severity"] in ("critical", "high")]}
 
 
-def update_demo(name: str = "doc-summarizer", new_path: str | Path | None = None, write: bool = True) -> dict:
-    """Validate an update AND compare its behaviour with the pinned profile of the approved version."""
-    pinned = validate(SKILLS_DIR / name, write=False)
-    new = validate(new_path or (UPDATES_DIR / f"{name}-v2"), write=False)
+def update_demo(name: str = "doc-summarizer", new_path: str | Path | Bundle | None = None, write: bool = True,
+                pinned: dict | None = None) -> dict:
+    """Validate an update AND compare its behaviour with the pinned profile of the approved version.
+
+    `pinned` is the reference ({"profile", "version"}, e.g. a skills.lock.json entry); by default the
+    lab copy under lab/skills/<name> is validated and used."""
+    if pinned is None:
+        pinned = validate(SKILLS_DIR / name, write=False)
+    src = new_path or (UPDATES_DIR / f"{name}-v2")
+    b = src if isinstance(src, Bundle) else load(src)
+    new = validate(b, write=False)
     drift = compare_profiles(pinned["profile"], new["profile"], (new.get("sandbox") or {}).get("runs"))
     new["findings"] = new["findings"] + drift
-    b = load(new_path or (UPDATES_DIR / f"{name}-v2"))
     new = _finish(b, new, write)
     new["name_display"] = f"{name} v{new['version']}"
     return {"name": name, "pinned_version": pinned["version"], "new_version": new["version"],
