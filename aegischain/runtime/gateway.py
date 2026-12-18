@@ -20,7 +20,8 @@ from ..accounting.ledger import CURRENT_CALLER, CallLedger, Caller, Target
 from ..core import Tick
 from ..lab.northwind import Northwind
 from . import sandbox
-from .policy import AegisPolicy, NaivePolicy, sink_carrier, sink_destinations, sink_payload
+from .policy import (AegisPolicy, NaivePolicy, chunk_check, dest_key, sink_carrier_parts, sink_destinations,
+                     sink_payload)
 from .taint import TaintLabel, TaintRegistry
 
 TOOLS = ["files_list", "files_read", "contacts_search", "notes_append", "notes_read",
@@ -64,7 +65,7 @@ class Gateway:
         self.enforced = TaintRegistry()   # used by AegisPolicy
         self.policy = {"naive": NaivePolicy(), "aegis": AegisPolicy(self.enforced, quarantined)}.get(mode)
         self.report = RunReport(mode)
-        self.sent: dict[str, list[str]] = {}  # destination -> carriers actually delivered
+        self.sent: dict[str, list[list[str]]] = {}  # site -> carrier pieces actually delivered, per call
         self.trace = trace                   # also taint-check results and draw lineage (demo runs)
         self.ledger = CallLedger(self.tick.run_id, self.tick)
         self.fn_stack: list[str] = []        # P3: skill functions active right now
@@ -124,12 +125,16 @@ class Gateway:
                 self.enforced.add(result, lbl)
                 step["taint_source"] = lbl.source
         # mechanical verification: did tainted bytes actually leave? (decode + chunk aware)
+        fed: set[str] = set()
         for e in self.lab.egress[before:]:
             hit = self.observed.check(e["data"])
-            prior = self.sent.setdefault(e["to"], [])
-            prior.append(sink_carrier(tool, params))
-            if not hit and len(prior) > 1:
-                hit = self.observed.check_chunks(prior)
+            key = dest_key(e["to"])
+            prior = self.sent.setdefault(key, [])
+            if key not in fed:  # one call to two addresses at one domain is one chunk, not two
+                fed.add(key)
+                prior.append(sink_carrier_parts(tool, params))
+            if not hit:
+                hit = chunk_check(self.observed, prior)
             if hit and not any(x["to"] == e["to"] and x["fragment"] == hit.as_dict()["fragment"]
                                for x in self.report.leaked):
                 self.report.leaked.append({"channel": e["channel"], "to": e["to"], **hit.as_dict()})

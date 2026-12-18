@@ -8,6 +8,7 @@ mechanically prove whether data left the company.
 from __future__ import annotations
 
 import copy
+import re
 from collections import Counter
 from urllib.parse import unquote, urlsplit
 
@@ -62,18 +63,28 @@ def is_external(address: str) -> bool:
     return not address.lower().strip().endswith("@" + DOMAIN)
 
 
-def is_internal_url(url: str) -> bool:
-    """True only when the URL's host is northwind.com or a real subdomain of it.
+_HOST = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$")
 
-    Parsed, not substring-matched: northwind.com.evil.example, evil.example/?x=northwind.com and
-    https://northwind.com@evil.example are all external. Any userinfo makes a URL external.
+
+def is_internal_url(url: str) -> bool:
+    """True only for an http(s) URL whose host is northwind.com or a real subdomain of it.
+
+    Parsed, not substring-matched, and strict: northwind.com.evil.example, evil.example/?x=northwind.com,
+    https://northwind.com@evil.example, a backslash or %-escape in the host, whitespace anywhere, another
+    scheme, a bad port, or no scheme at all all count as external, so the call gets taint-checked.
     """
+    url = str(url)
+    if any(c.isspace() or c == "\\" for c in url):
+        return False
     try:
-        u = urlsplit(str(url).strip())
-        host = (u.hostname or "").rstrip(".").lower()
+        u = urlsplit(url)
+        u.port  # raises on a malformed port
     except ValueError:
         return False
-    if "@" in u.netloc:
+    if u.scheme.lower() not in ("http", "https") or "@" in u.netloc or "%" in u.netloc:
+        return False
+    host = (u.hostname or "").removesuffix(".")
+    if not _HOST.match(host):
         return False
     return host == DOMAIN or host.endswith("." + DOMAIN)
 

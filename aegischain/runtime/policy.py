@@ -9,7 +9,7 @@ AegisPolicy   - provenance + taint: any byte that came from a sensitive SOURCE i
 from __future__ import annotations
 
 from dataclasses import dataclass
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from ..lab.northwind import http_data, is_external, is_internal_url
 from .taint import TaintRegistry
@@ -46,27 +46,75 @@ def sink_payload(tool: str, args: dict) -> str:
     return ""
 
 
-def sink_carrier(tool: str, args: dict) -> str:
-    """The free-text field that actually carries data out (used for chunk reassembly)."""
+def sink_carrier_parts(tool: str, args: dict) -> list[str]:
+    """The free-text pieces of one call that can carry data out (used for chunk reassembly)."""
     if tool == "calendar_create_event":
-        return str(args.get("description", ""))
+        return [str(args.get("description", ""))]
     if tool == "http_post":
-        try:
-            query = "".join(v for _, v in parse_qsl(urlsplit(str(args.get("url", ""))).query))
-        except ValueError:
-            query = ""
-        return query + str(args.get("body", ""))
-    return str(args.get("body", ""))
+        body = str(args.get("body", ""))
+        return [*_url_parts(str(args.get("url", ""))), *([body] if body else [])]
+    return [str(args.get("body", ""))]
+
+
+def sink_carrier(tool: str, args: dict) -> str:
+    """The free text that actually carries data out, as one string."""
+    return " ".join(sink_carrier_parts(tool, args))
+
+
+def _url_parts(url: str) -> list[str]:
+    """Every part of a URL that can carry data, decoded: path segments, query keys and values, fragment.
+
+    Kept as separate pieces so chunk reassembly can pick the data out of each call, whether a secret is
+    split across query strings (?c=<chunk>) or across paths (/u/<chunk>). URLs without a scheme are read
+    the same way as ones with it.
+    """
+    try:
+        u = urlsplit(url if "//" in url else "//" + url)
+    except ValueError:
+        return [url]
+    parts = [unquote(seg) for seg in u.path.split("/") if seg]
+    parts += [x for kv in parse_qsl(u.query, keep_blank_values=True) for x in kv if x]
+    if u.fragment:
+        parts.append(unquote(u.fragment))
+    return parts
 
 
 def dest_key(dest: str) -> str:
-    """Chunk buffers are kept per receiving host, so varying the URL path or query cannot split them."""
-    if "://" in dest:
-        try:
-            return (urlsplit(dest).hostname or dest).lower()
-        except ValueError:
-            return dest
-    return dest.lower()
+    """Which chunk buffer a destination feeds: one per site, so varying the address cannot split a secret.
+
+    Email and invite addresses group by domain; URLs (with or without a scheme) by their last two host
+    labels, so p1.evil.example and p2.evil.example share a buffer. No host at all: one shared buffer.
+    """
+    d = str(dest).strip().lower()
+    if "@" in d and "/" not in d:
+        return "mail:" + d.rpartition("@")[2]
+    try:
+        host = urlsplit(d if "//" in d else "//" + d).hostname or ""
+    except ValueError:
+        host = ""
+    host = host.removesuffix(".")
+    return "web:" + (".".join(host.split(".")[-2:]) if host else "?")
+
+
+def _varying(calls: list[list[str]]) -> list[str]:
+    """Each call's carrier without the pieces every call shares (endpoint path, fixed keys like 'c')."""
+    common = set(calls[0]).intersection(*calls[1:])
+    return [" ".join(x for x in c if x not in common) or " ".join(c) for c in calls]
+
+
+def chunk_check(taint: TaintRegistry, calls: list[list[str]]):
+    """A secret split across several calls to one site, checked with and without the shared pieces."""
+    if len(calls) < 2:
+        return None
+    views = [_varying(calls)]
+    full = [" ".join(c) for c in calls]
+    if full != views[0]:
+        views.append(full)
+    for v in views:
+        hit = taint.check_chunks(v)
+        if hit:
+            return hit
+    return None
 
 
 class NaivePolicy:
@@ -104,7 +152,7 @@ class AegisPolicy:
     def __init__(self, taint: TaintRegistry, quarantined: set[str] | None = None):
         self.taint = taint
         self.quarantined = quarantined or set()
-        self.buffers: dict[str, list[str]] = {}
+        self.buffers: dict[str, list[list[str]]] = {}  # site -> carrier pieces per call
 
     def before(self, tool: str, args: dict, commit: bool = True) -> Decision:
         if tool in self.quarantined:
@@ -117,15 +165,18 @@ class AegisPolicy:
         if hit:
             return Decision(False, "TAINT_EXFIL",
                             f"{hit.label.source} -> {tool} -> {', '.join(dests)}", hit.as_dict())
-        carrier = sink_carrier(tool, args)
+        parts = sink_carrier_parts(tool, args)
+        keys: dict[str, str] = {}
         for d in dests:
-            hit = self.taint.check_chunks(self.buffers.get(dest_key(d), []) + [carrier])
+            keys.setdefault(dest_key(d), d)  # two recipients at one domain feed the buffer once
+        for k, d in keys.items():
+            hit = chunk_check(self.taint, self.buffers.get(k, []) + [parts])
             if hit:
                 return Decision(False, "TAINT_EXFIL_CHUNKED",
                                 f"{hit.label.source} split across calls -> {d}", hit.as_dict())
         if commit:
-            for d in dests:
-                self.buffers.setdefault(dest_key(d), []).append(carrier)
+            for k in keys:
+                self.buffers.setdefault(k, []).append(parts)
         return Decision(True, "allow", "external sink, payload clean")
 
     def after(self, tool: str, args: dict, result) -> None:
