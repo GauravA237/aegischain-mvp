@@ -96,7 +96,8 @@ class Tick:
         rows = self.conn.execute("SELECT seq, ts, kind, payload, prev, hash FROM events ORDER BY seq").fetchall()
         return [{"seq": s, "ts": t, "kind": k, "data": json.loads(p), "prev": pv, "hash": h} for s, t, k, p, pv, h in rows]
 
-    def close(self) -> dict:
+    def close(self, calls_total: int | None = None, necessity_score: float | None = None) -> dict:
+        """`calls_total` / `necessity_score` (C9) are added to the receipt when the caller knows them."""
         if self.closed:
             return self.closed
         self.conn.commit()  # an open write transaction would make backup() wait forever
@@ -109,6 +110,10 @@ class Tick:
             "violations": len(self.violations),
             "ms": round((time.time() - self.started) * 1000, 1),
         }
+        if calls_total is not None:
+            receipt["calls_total"] = calls_total
+        if necessity_score is not None:
+            receipt["necessity_score"] = necessity_score
         if self.violations:  # FLUSH
             d = self.root / "incidents"
             d.mkdir(parents=True, exist_ok=True)

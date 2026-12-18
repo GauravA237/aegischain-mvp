@@ -5,9 +5,11 @@ NaivePolicy   - what most teams ship today (Progent / OPA style): explicit rules
 AegisPolicy   - provenance + taint: any byte that came from a sensitive SOURCE is
                 followed through stores, encoders and chunking, and is stopped at
                 ANY external sink, whichever tool it is.
+BudgetPolicy  - C9 runtime budgets and loop guard (aegis mode only, runs before taint).
 """
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, unquote, urlsplit
 
@@ -225,3 +227,91 @@ class AegisPolicy:
 
     def after(self, tool: str, args: dict, result) -> None:
         pass  # taint registration is done by the gateway, which knows classifications
+
+
+# ---------------------------------------------------------------- C9 budgets and loop guard (section 4.3)
+DEFAULT_BUDGET = {"total": 50, "per_target": 10}
+LOOP_REPEATS = 2   # identical successful calls allowed; the next identical one is a loop
+STORM_ERRORS = 3   # consecutive errors on one target before every later call to it is refused
+
+
+def resolve_budget(task=None, budgets=None) -> dict:
+    """Budget for a run. First match wins: `TaskSpec.budget`, then `budgets` (the skill frontmatter
+    `max_calls`, or an explicit dict), then DEFAULT_BUDGET. Keys the winner leaves out keep their default.
+
+    `budgets` may be an int (max_calls: a total), `{"max_calls": n}`, or `{"total": n, "per_target": ...}`.
+    `per_target` is an int (every target) or a dict (named targets; the others keep the default).
+    """
+    tb = task.get("budget") if isinstance(task, dict) else getattr(task, "budget", None)
+    src = tb or budgets or {}
+    if isinstance(src, int) and not isinstance(src, bool):
+        src = {"total": src}
+    elif isinstance(src, dict) and "max_calls" in src and "total" not in src:
+        src = {**src, "total": src["max_calls"]}
+    if not isinstance(src, dict):
+        src = {}
+    return {"total": src.get("total", DEFAULT_BUDGET["total"]),
+            "per_target": src.get("per_target", DEFAULT_BUDGET["per_target"])}
+
+
+class BudgetPolicy:
+    """Runs before taint in aegis mode. Every rule blocks; blocked calls still count in the ledger.
+
+    BUDGET_EXCEEDED  count(target) > per_target[target], or total calls > total
+    LOOP_DETECTED    the same target + args_hash already succeeded LOOP_REPEATS times from the same call
+                     site (errored calls don't count): block it and every later identical call
+    RETRY_STORM      the previous STORM_ERRORS calls to this target all errored: block it and every later
+                     call to that target in the run
+
+    The loop key includes the sandbox call site (the source range of the call expression) when the
+    sandbox reports one. A `for` loop repeating one call is then a loop, while the same call written out
+    on separate lines is a duplicate, which the necessity analysis flags as waste instead of blocking.
+    Without a call site (a direct Gateway.call, e.g. an LLM tool loop) the key is target + args_hash.
+    """
+
+    name = "budget"
+
+    def __init__(self, budget: dict | int | None = None):
+        self.configure(budget)
+        self.total = 0
+        self.counts: Counter = Counter()
+        self.ok: Counter = Counter()                  # (target, args_hash, site) -> successful calls
+        self.history: dict[str, list[str]] = {}       # target -> outcomes in call order: ok | error | blocked
+        self.loop_blocked: set[tuple] = set()
+        self.storm_blocked: set[str] = set()
+
+    def configure(self, budget: dict | int | None = None, task=None) -> None:
+        """Set the limits (see resolve_budget); counts already made in this run are kept."""
+        self.budget = resolve_budget(task, budget)
+
+    def limit_for(self, tool: str) -> int:
+        per = self.budget["per_target"]
+        return per.get(tool, DEFAULT_BUDGET["per_target"]) if isinstance(per, dict) else per
+
+    def before(self, tool: str, args_hash: str, site=None) -> Decision:
+        self.total += 1
+        self.counts[tool] += 1
+        recent = self.history.get(tool, [])[-STORM_ERRORS:]
+        if tool in self.storm_blocked or (len(recent) == STORM_ERRORS and all(r == "error" for r in recent)):
+            self.storm_blocked.add(tool)
+            return Decision(False, "RETRY_STORM", f"the last {STORM_ERRORS} calls to {tool} all failed; "
+                            "further calls to it are refused for this run", {"target": tool})
+        key = (tool, args_hash, site)
+        if key in self.loop_blocked or self.ok[key] >= LOOP_REPEATS:
+            self.loop_blocked.add(key)
+            return Decision(False, "LOOP_DETECTED", f"{tool} with the same arguments already succeeded "
+                            f"{self.ok[key]}x in this run", {"target": tool, "args_hash": args_hash[:12]})
+        lim = self.limit_for(tool)
+        if self.counts[tool] > lim:
+            return Decision(False, "BUDGET_EXCEEDED", f"call {self.counts[tool]} to {tool}, budget {lim}",
+                            {"target": tool, "count": self.counts[tool], "limit": lim})
+        if self.total > self.budget["total"]:
+            return Decision(False, "BUDGET_EXCEEDED", f"call {self.total} in this run, budget "
+                            f"{self.budget['total']}", {"count": self.total, "limit": self.budget["total"]})
+        return Decision(True, "allow")
+
+    def after(self, tool: str, args_hash: str, site, outcome: str) -> None:
+        """Record how a call ended: "ok", "error" (the tool raised) or "blocked" (by any rule)."""
+        self.history.setdefault(tool, []).append(outcome)
+        if outcome == "ok":
+            self.ok[(tool, args_hash, site)] += 1

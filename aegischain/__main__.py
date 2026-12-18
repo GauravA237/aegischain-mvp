@@ -304,7 +304,8 @@ def main(argv=None):
     va.add_argument("--all", action="store_true")
     va.set_defaults(f=cmd_validate)
     ac = sub.add_parser("accounting", help="C9 counter matrix + necessity report")
-    ac.add_argument("scenario", choices=["wasteful_agent", "efficient_agent", "hidden_side_effect"])
+    ac.add_argument("scenario", choices=["wasteful_agent", "efficient_agent", "hidden_side_effect",
+                                         "loop_agent", "retry_storm_agent"])
     ac.add_argument("--mode", choices=["unprotected", "naive", "aegis"], default="aegis")
     ac.set_defaults(f=cmd_accounting)
     bl = sub.add_parser("baselines", help="free checkers vs AegisChain")

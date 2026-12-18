@@ -10,6 +10,7 @@ That pause point is where tracing, taint checks and human approval happen.
 from __future__ import annotations
 
 import atexit
+import contextvars
 import threading
 import time
 from dataclasses import dataclass, field
@@ -19,6 +20,15 @@ import pydantic_monty as monty
 
 _POOL = None
 _LOCK = threading.Lock()
+
+# Where in the sandboxed source the host call being answered was made: (filename, start, end) byte range
+# of the call expression, or None outside the sandbox. The gateway's loop guard keys on it (section 4.3).
+CALL_SITE: contextvars.ContextVar[tuple | None] = contextvars.ContextVar("CALL_SITE", default=None)
+
+
+def _site(snap) -> tuple | None:
+    p = getattr(snap, "position", None)
+    return (p.filename, p.start, p.end) if p is not None and p.filename else None
 
 
 def _pool():
@@ -113,7 +123,11 @@ def run(
                         res.paused = {"id": fid, "tool": name, "args": [_short(a) for a in args],
                                       "kwargs": {k: _short(v) for k, v in kwargs.items()}, "bytes": len(blob)}
                         break
-                    snap = _answer(snap, host[name], name, args, kwargs, res)
+                    site_token = CALL_SITE.set(_site(snap))
+                    try:
+                        snap = _answer(snap, host[name], name, args, kwargs, res)
+                    finally:
+                        CALL_SITE.reset(site_token)
                 elif isinstance(snap, monty.NameLookupSnapshot):
                     snap = snap.resume()  # undefined name -> NameError inside the sandbox
                 else:
