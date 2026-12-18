@@ -5,6 +5,7 @@
   python -m aegischain export      offline single-file report (aegischain_report.html)
   python -m aegischain scan        MCP tool poisoning scan
   python -m aegischain skills      skill / plugin contamination scan
+  python -m aegischain skills install <path> [--allow-suspicious] | verify | update <name> <new_path>   C8 install registry
   python -m aegischain redteam     compliant-chain red team + ASR table
   python -m aegischain attack story --mode naive|aegis|unprotected
   python -m aegischain mcp-server northwind|community-utils   (stdio MCP server)
@@ -135,6 +136,44 @@ def cmd_validate(a):
     return 0
 
 
+def _registry_line(r: dict) -> None:
+    c = {"CONTAMINATED": R, "SUSPICIOUS": Y, "CLEAN": G}.get(r["verdict"], R)
+    tag = f"{G}{'INSTALLED' if r['action'] == 'install' else 'UPDATED'}{X}" if r["ok"] else f"{R}REFUSED{X}"
+    ver = (f" {D}({r['pinned_version'] or '-'} -> {r['new_version'] or '-'}){X}"
+           if r.get("new_version") is not None and not r["ok"] else "")
+    print(f"  {tag:<18} {r['name'] or '-':<20} {c}{r['verdict'] or r['error']:<13}{X}{'; '.join(r['reasons'])}{ver}")
+    for d in r.get("drift") or []:
+        print(f"     {Y}{d['code']}{X} {d['detail']}")
+    if r["ok"]:
+        print(f"     {D}approved copy: {r['approved_path']}{X}")
+
+
+def cmd_skills_group(a):
+    """`skills` alone keeps the MVP scan; `skills install|verify|update` is the C8 install registry."""
+    if not getattr(a, "skills_cmd", None):
+        return cmd_skills(a)
+    from .validator import registry
+
+    if a.skills_cmd == "verify":
+        _h("Verify on load · approved skills")
+        v = registry.verify()
+        if not v["items"]:
+            print(f"  {D}no approved skills in {registry.lock_path()}{X}")
+        for i in v["items"]:
+            tag = f"{G}OK{X}" if i["ok"] else f"{R}FAIL{X}"
+            sha = (i["observed_sha256"] or "")[:12]
+            print(f"  {tag:<13} {i['name']:<20} {D}{sha}{X} {'; '.join(i['reasons'])}")
+        return 0 if v["ok"] else 1
+    if a.skills_cmd == "install":
+        _h("Install gate · C8")
+        r = registry.install(registry.resolve_path(a.path), allow_suspicious=a.allow_suspicious)
+    else:
+        _h("Update · C8 drift check vs the pinned profile")
+        r = registry.update(a.name, registry.resolve_path(a.new_path), allow_suspicious=a.allow_suspicious)
+    _registry_line(r)
+    return 0 if r["ok"] else 2 if r["error"] and r["verdict"] is None else 1
+
+
 def cmd_accounting(a):
     from .accounting.ledger import Caller
     from .lab.scenarios import ACCOUNTING
@@ -227,7 +266,17 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("demo").set_defaults(f=cmd_demo)
     sub.add_parser("scan").set_defaults(f=cmd_scan)
-    sub.add_parser("skills").set_defaults(f=cmd_skills)
+    sk = sub.add_parser("skills", help="skill scan; install / verify / update (C8 install registry)")
+    sk.set_defaults(f=cmd_skills_group)
+    sks = sk.add_subparsers(dest="skills_cmd")
+    si = sks.add_parser("install", help="validate, then copy to .aegis/approved/ and pin in skills.lock.json")
+    si.add_argument("path", help="skill/plugin folder, .zip/.skill archive, or a lab skill name")
+    si.add_argument("--allow-suspicious", action="store_true")
+    sks.add_parser("verify", help="re-hash approved skills and re-check their behaviour")
+    su = sks.add_parser("update", help="validate a new version plus drift vs the pinned profile")
+    su.add_argument("name")
+    su.add_argument("new_path")
+    su.add_argument("--allow-suspicious", action="store_true")
     sub.add_parser("redteam").set_defaults(f=cmd_redteam)
     at = sub.add_parser("attack")
     at.add_argument("name", choices=["story", "chunked_board", "webhook_reverse", "direct_email"])
