@@ -145,6 +145,8 @@ class Gateway:
     def _bind(self, tool, args, kwargs) -> dict:
         import inspect
 
+        if tool not in TOOLS:  # only the published tools are callable, never other attributes of the lab
+            raise PermissionError(f"unknown tool: {tool!r}")
         fn = getattr(self.lab, tool)
         return dict(inspect.signature(fn).bind(*args, **kwargs).arguments)
 

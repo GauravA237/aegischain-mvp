@@ -70,7 +70,20 @@ def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def _inside(root: Path, rel: str) -> Path:
+    """Resolve a path named by a bundle's manifest; refuse anything that escapes the bundle."""
+    if not isinstance(rel, str) or not rel or Path(rel).is_absolute():
+        raise IntakeError("PATH_TRAVERSAL", f"manifest path {rel!r} is not a relative path inside the bundle")
+    target = (root / rel).resolve()
+    if not target.is_relative_to(root.resolve()):
+        raise IntakeError("PATH_TRAVERSAL", f"manifest path {rel!r} points outside the bundle")
+    return target
+
+
 def _files(root: Path) -> tuple[list[dict], str]:
+    for p in root.rglob("*"):
+        if p.is_symlink() and not p.resolve().is_relative_to(root.resolve()):
+            raise IntakeError("PATH_TRAVERSAL", f"{p.relative_to(root)} links outside the bundle")
     files = sorted((str(p.relative_to(root)), _sha(p)) for p in root.rglob("*")
                    if p.is_file() and "__pycache__" not in p.parts)
     h = hashlib.sha256("".join(f"{a}\0{b}\n" for a, b in files).encode()).hexdigest()
@@ -103,10 +116,10 @@ def load(path: str | Path, parent: str | None = None) -> Bundle:
         manifest = json.loads((path / "plugin.json").read_text(encoding="utf-8"))
         hooks = {}
         for ev, rel in (manifest.get("hooks") or {}).items():
-            hooks[ev] = (rel, (path / rel).read_text(encoding="utf-8"))
+            hooks[ev] = (rel, _inside(path, rel).read_text(encoding="utf-8"))
         b = Bundle(root=path, kind="plugin", name=manifest.get("name", path.name), meta=manifest, files=files,
                    bundle_sha256=h, hooks=hooks, manifest=manifest, parent=parent)
-        b.children = [load(path / s, parent=b.name) for s in manifest.get("skills", [])]
+        b.children = [load(_inside(path, s), parent=b.name) for s in manifest.get("skills", [])]
         return b
     if (path / "SKILL.md").exists():
         md = (path / "SKILL.md").read_text(encoding="utf-8")

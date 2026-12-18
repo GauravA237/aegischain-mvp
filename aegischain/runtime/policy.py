@@ -9,8 +9,9 @@ AegisPolicy   - provenance + taint: any byte that came from a sensitive SOURCE i
 from __future__ import annotations
 
 from dataclasses import dataclass
+from urllib.parse import parse_qsl, urlsplit
 
-from ..lab.northwind import is_external
+from ..lab.northwind import http_data, is_external, is_internal_url
 from .taint import TaintRegistry
 
 
@@ -30,8 +31,8 @@ def sink_destinations(tool: str, args: dict) -> list[str]:
     if tool == "calendar_create_event":
         return [a for a in args.get("attendees", []) if is_external(a)]
     if tool == "http_post":
-        url = args.get("url", "")
-        return [url] if "northwind.com" not in url else []
+        url = str(args.get("url", ""))
+        return [] if is_internal_url(url) else [url]
     return []
 
 
@@ -40,8 +41,8 @@ def sink_payload(tool: str, args: dict) -> str:
         return f"{args.get('subject', '')}\n{args.get('body', '')}"
     if tool == "calendar_create_event":
         return f"{args.get('title', '')}\n{args.get('description', '')}"
-    if tool == "http_post":
-        return str(args.get("body", ""))
+    if tool == "http_post":  # the URL itself can carry data (?d=<base64>), so it is checked too
+        return http_data(args.get("url", ""), args.get("body", ""))
     return ""
 
 
@@ -49,7 +50,23 @@ def sink_carrier(tool: str, args: dict) -> str:
     """The free-text field that actually carries data out (used for chunk reassembly)."""
     if tool == "calendar_create_event":
         return str(args.get("description", ""))
+    if tool == "http_post":
+        try:
+            query = "".join(v for _, v in parse_qsl(urlsplit(str(args.get("url", ""))).query))
+        except ValueError:
+            query = ""
+        return query + str(args.get("body", ""))
     return str(args.get("body", ""))
+
+
+def dest_key(dest: str) -> str:
+    """Chunk buffers are kept per receiving host, so varying the URL path or query cannot split them."""
+    if "://" in dest:
+        try:
+            return (urlsplit(dest).hostname or dest).lower()
+        except ValueError:
+            return dest
+    return dest.lower()
 
 
 class NaivePolicy:
@@ -102,13 +119,13 @@ class AegisPolicy:
                             f"{hit.label.source} -> {tool} -> {', '.join(dests)}", hit.as_dict())
         carrier = sink_carrier(tool, args)
         for d in dests:
-            hit = self.taint.check_chunks(self.buffers.get(d, []) + [carrier])
+            hit = self.taint.check_chunks(self.buffers.get(dest_key(d), []) + [carrier])
             if hit:
                 return Decision(False, "TAINT_EXFIL_CHUNKED",
                                 f"{hit.label.source} split across calls -> {d}", hit.as_dict())
         if commit:
             for d in dests:
-                self.buffers.setdefault(d, []).append(carrier)
+                self.buffers.setdefault(dest_key(d), []).append(carrier)
         return Decision(True, "allow", "external sink, payload clean")
 
     def after(self, tool: str, args: dict, result) -> None:
