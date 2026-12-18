@@ -51,15 +51,53 @@ NOTES = {
          "problem: nobody can see what they actually do at runtime.",
     "2": "We ran the free tools a careful team would use: Bandit for code, Cisco's MCP scanner for injected text, and a "
          "rule-based guardrail at runtime. They catch the textbook cases, but every behavioural attack walks past "
-         "them, and 63.7% of the 135 generated attack chains still leak.",
+         "them, and 63.7% of the 135 generated attack chains still leak. Stricter rules don't fix it: the only rule set "
+         "that stops every leak does it by blocking 8 of 12 legitimate tasks.",
     "3": "AegisChain runs each skill in a sandbox honeypot, varies the date, the run count and the data, executes "
          "hooks, and taints every sensitive byte from source to sink. Time bombs, hijacked hooks and encoded "
          "exfiltration all surface, and the attack success rate drops to 0% with no false blocks.",
     "4": "Every call is counted at four independent points, so a tool that quietly makes a second call is caught by "
          "the mismatch, and wasted calls are scored against what the task needed. Every count is hash-chained: "
-         "change one byte of the record and verification fails.",
+         "change one byte of the record and verification fails. Models plug in around this core for coverage, "
+         "never inside the decision.",
 }
 
+
+# Where models plug in (Act 4 close). Deterministic core for trust, pluggable models for coverage.
+MODELS = {
+    "principle": "A deterministic core for trust, pluggable models for coverage. You can prompt-inject a model; "
+                 "you can't prompt-inject a counter or a SHA-256 chain.",
+    "never": ["Gateway allow / block decision", "Decoders (base64, hex, rot13, reverse, URL, chunks)",
+              "P1-P4 call counters", "Sandbox boundary", "Hash-chained ledger", "Version pinning and SBOM"],
+    "slots": [
+        {"slot": "Tool and skill text screening", "today": "Weighted regex features plus YARA",
+         "model": "Fine-tuned injection classifier that catches paraphrased instructions",
+         "who": "We fine-tune; or bring your own", "sees": "Tool and skill text only"},
+        {"slot": "Tool role inference", "today": "Regex on tool names",
+         "model": "Infers source / sink / sensitivity for any third-party server; the sandbox confirms it",
+         "who": "We fine-tune", "sees": "Tool specs only"},
+        {"slot": "Red-team generation", "today": "Templates: 15 paths x fixed evasions",
+         "model": "New evasions, injection phrasings and agent plans, replayed through the same harness",
+         "who": "Cyber-permissive model", "sees": "Honeypot data only"},
+        {"slot": "Validator test design and code review", "today": "Fixed dates, run counts, a bland world",
+         "model": "Trigger hypotheses from the code, realistic honeypot data, 'says summarize, code posts out'",
+         "who": "Cyber-permissive or general model", "sees": "Honeypot data only"},
+        {"slot": "Semantic taint at runtime", "today": "Exact text plus 20-character windows, decoded",
+         "model": "Small classifier: does this outbound text reveal tainted content, even paraphrased?",
+         "who": "We fine-tune", "sees": "Real data: self-hosted only"},
+        {"slot": "Task scope and necessity", "today": "Hand-written task spec and reference plan",
+         "model": "Builds the task spec from the user's prompt; judges results used but not copied",
+         "who": "Any model, advisory only", "sees": "Prompts and call ledger"},
+        {"slot": "Analyst explanations", "today": "None",
+         "model": "Summarises incidents and human-approval requests from the ledger",
+         "who": "Any model", "sees": "Ledger records"},
+    ],
+    "rules": ["Models can only tighten: a model may add suspicion or a block, never remove a deterministic block.",
+              "Data placement: slots that see real data run on-prem; the rest only ever see honeypot data.",
+              "Every model verdict is written to the ledger with the model's ID and version.",
+              "Our benchmark is the acceptance test: a model ships only if attack success and false blocks "
+              "don't go up on the 135 chains, the 8 routine tasks and the 11-item matrix."],
+}
 
 # ---------------------------------------------------------------------------------------- helpers
 def _group(path: str) -> str:
@@ -367,7 +405,7 @@ def demo_state() -> dict:
             _CACHE["graph"] = attack_graph()
         return {"generated_at": datetime.datetime.now().isoformat(timespec="seconds"),
                 "workspace": _CACHE["workspace"], "graph": _CACHE["graph"],
-                "baselines": _CACHE.get("baselines"), "notes": NOTES,
+                "baselines": _CACHE.get("baselines"), "notes": NOTES, "models": MODELS,
                 "partner": PARTNER}
 
 

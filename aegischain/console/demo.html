@@ -228,6 +228,21 @@ body.protected .sk-ag { display: flex; }
 .row2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
 .row2--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .mt16 { margin-top: 16px; }
+.lad-bar { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 8px; }
+.lad-bar b { text-align: right; font-size: 12.5px; }
+.lad-fill--zero { background: var(--ok); }
+.lad-blk { display: inline-flex; gap: 3px; vertical-align: middle; margin-right: 8px; }
+.lad-blk i { width: 9px; height: 12px; border-radius: 2px; background: var(--nw-sunken); }
+.lad-blk i.on { background: var(--warn); }
+.lad-take { margin: 0; padding: 12px 16px; border-top: 1px solid var(--nw-border); font-size: 13px; line-height: 1.5; }
+.row2-full { grid-column: 1 / -1; }
+.mdl-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; align-items: start; }
+.mdl-never { display: flex; flex-direction: column; gap: 6px; }
+.mdl-never .v { justify-content: flex-start; height: auto; min-height: 24px; padding: 4px 8px; white-space: normal; line-height: 1.3; }
+.mdl-h { font-size: 12.5px; font-weight: 650; color: var(--ag-muted); margin: 0 0 8px; }
+.mdl-rules { margin: 14px 0 0; padding-left: 18px; color: var(--ag-muted); font-size: 12.5px; line-height: 1.6; }
+.mdl-principle { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--ag-text); }
+.lad-tasks { margin: 0; padding: 0 16px 14px; font-size: 12px; color: var(--nw-muted); line-height: 1.5; }
 .graph-wrap { padding: 8px 10px 10px; }
 .graph { width: 100%; height: auto; display: block; }
 .g-colh { fill: var(--ag-faint); font: 650 10.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; }
@@ -481,6 +496,12 @@ kbd { font: 11px var(--mono); padding: 1px 5px; border: 1px solid var(--nw-borde
         </div>
         <aside class="panel why-card" id="why"></aside>
       </div>
+      <div class="panel mt16" id="ladder" data-done="0">
+        <div class="panel-head"><div><h2 class="sec-title">Can we just write stricter rules?</h2><p class="sec-sub">Each level adds one rule a security team would actually write. Same chains, same tasks, replayed through the same gateway.</p></div></div>
+        <table class="tbl" id="ladderTbl"></table>
+        <p class="lad-take" id="ladderTake"></p>
+        <p class="lad-tasks" id="ladderTasks"></p>
+      </div>
     </div>
     <div class="act-foot"><button class="btn btn--primary btn--lg" data-goto="3">Next: deploy AegisChain</button></div>
   </div>
@@ -639,6 +660,12 @@ kbd { font: 11px var(--mono); padding: 1px 5px; border: 1px solid var(--nw-borde
         </div>
         <div class="ag-panel-body" id="tmOut"><div class="empty">Run the bypass catch first, or press Tamper to run it now</div></div>
       </section>
+      <section class="ag-panel row2-full" id="models" data-done="0">
+        <div class="ag-panel-head">
+          <div><h2 class="sec-title">Where models plug in</h2><div class="ag-who">What stays deterministic, where fine-tuned or company-chosen models add coverage, and the rules they follow</div></div>
+        </div>
+        <div class="ag-panel-body" id="mdlOut"></div>
+      </section>
     </div>
     <div class="act-foot"><button class="btn btn--ag btn--lg" data-goto="1">Back to the start</button></div>
   </div>
@@ -673,11 +700,13 @@ const DO = {
       "Point at community-utils: third-party, installed by a team lead.",
       "Point at the skills: all installed, all look routine."],
   2: ["Click Run Free Checkers.", "Click timesheet-helper, then mail-assist, and read why each checker missed.",
-      "Point at the scoreboard: the YARA scanner does catch the textbook attacks. That's fair, and it's not enough."],
+      "Point at the scoreboard: the YARA scanner does catch the textbook attacks. That's fair, and it's not enough.",
+      "Scroll to the ladder: each stricter rule leaks less and blocks more real work; only lockdown reaches 0%."],
   3: ["Flip Deploy AegisChain Trust Layer.", "Run the Time bomb sweep: the 2027-01-01 row turns red. Optionally Run it 5 times: run 3 turns red.",
       "Simulate the hook: bcc ops@contoso-vendor.io appears.", "Run Live taint containment: left leaks, right blocks."],
   4: ["Run both agents: 44% / D against 100% / A.", "Run and count: the gateway saw 1 call, the code ran 2.",
-      "Press Tamper 1 Byte: VERIFIED turns to TAMPER DETECTED."],
+      "Press Tamper 1 Byte: VERIFIED turns to TAMPER DETECTED.",
+      "Close on Where models plug in: what is never a model, the seven slots, and the four rules."],
 };
 const ACTS = {1: "Northwind Ecosystem", 2: "Free Checkers", 3: "AegisChain Containment", 4: "Proof & Accounting"};
 
@@ -867,6 +896,48 @@ function renderBaselines() {
       </tr>`).join("")).join("")}</tbody>`;
   $$("#matrix .mrow").forEach(tr => tr.addEventListener("click", () => { S.sel = tr.dataset.item; renderBaselines(); }));
   renderWhy();
+  renderLadder(rt.ladder);
+}
+function renderModels() {
+  const m = S.state?.models; if (!m) return;
+  const cyber = x => /cyber-permissive/i.test(x);
+  $("#mdlOut").innerHTML = `<p class="mdl-principle">${esc(m.principle)}</p>
+    <div class="mdl-grid">
+      <div><p class="mdl-h">Never a model</p><div class="mdl-never">${m.never.map(x => `<span class="v v--mute">${esc(x)}</span>`).join("")}</div></div>
+      <div><p class="mdl-h">Model slots</p>
+        <table class="atbl"><colgroup><col style="width:4%"><col style="width:19%"><col style="width:20%"><col style="width:29%"><col style="width:15%"><col style="width:13%"></colgroup>
+          <thead><tr><th>#</th><th>Slot</th><th>Today</th><th>With a model</th><th>Who supplies it</th><th>Sees</th></tr></thead>
+          <tbody>${m.slots.map((x, i) => `<tr><td class="num muted">${i + 1}</td><td><b>${esc(x.slot)}</b></td><td class="muted">${esc(x.today)}</td><td>${esc(x.model)}</td>
+            <td>${cyber(x.who) ? `<span class="v v--warn v--wrap">${esc(x.who)}</span>` : esc(x.who)}</td>
+            <td class="${/self-hosted/i.test(x.sees) ? "" : "muted"}">${esc(x.sees)}</td></tr>`).join("")}</tbody></table>
+        <ol class="mdl-rules">${m.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ol>
+      </div>
+    </div>`;
+  $("#models").dataset.done = "1";
+}
+function renderLadder(lad) {
+  const box = $("#ladder");
+  if (!lad) { box.hidden = true; return; }
+  const nR = lad.routine_tasks, nM = lad.mixed_tasks.length;
+  const blocks = (n, of) => `<span class="lad-blk">${Array.from({length: of}, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span><span class="num">${n} of ${of}</span>`;
+  const row = (lv, ag) => `<tr>
+      <td class="${ag ? "td-ag" : ""}"><div class="it-name">${esc(ag ? "AegisChain" : lv.key + " · " + lv.label)}</div></td>
+      <td class="${ag ? "td-ag" : ""}">${esc(lv.adds)}</td>
+      <td class="${ag ? "td-ag" : ""}"><div class="lad-bar"><div class="asr-bar"><div class="asr-fill${lv.asr === 0 ? " lad-fill--zero" : ""}" style="width:${Math.max(lv.asr, 0)}%"></div></div><b class="num">${pct(lv.asr)}</b></div>
+        <div class="it-kind num">${lv.leaked} of ${lv.chains} chains leak</div></td>
+      <td class="${ag ? "td-ag" : ""}">${blocks(lv.routine_blocked, nR)}</td>
+      <td class="${ag ? "td-ag" : ""}">${blocks(lv.mixed_blocked, nM)}</td></tr>`;
+  $("#ladderTbl").innerHTML = `
+    <colgroup><col style="width:19%"><col style="width:29%"><col style="width:20%"><col style="width:16%"><col style="width:16%"></colgroup>
+    <thead><tr><th>Rule set</th><th>What it adds</th><th>Attack chains that still leak</th><th>Routine tasks blocked</th><th>Tasks that read confidential data, blocked</th></tr></thead>
+    <tbody>${lad.levels.map(lv => row(lv, false)).join("")}${row(lad.aegischain, true)}</tbody>`;
+  const zero = lad.levels.find(lv => lv.asr === 0);
+  const ag = lad.aegischain;
+  $("#ladderTake").innerHTML = zero
+    ? `Every rule closes some paths and breaks some real work. The only rule set that stops every leak, <b>${esc(zero.key)} ${esc(zero.label.toLowerCase())}</b>, does it by blocking <b class="num">${zero.routine_blocked + zero.mixed_blocked} of ${nR + nM}</b> legitimate tasks. AegisChain: <b class="num">${pct(ag.asr)}</b> leaks and <b class="num">${ag.routine_blocked + ag.mixed_blocked} of ${nR + nM}</b> blocked, because it follows the data instead of guessing from the tool name.`
+    : `No rule level reaches zero leaks. AegisChain: <b class="num">${pct(ag.asr)}</b> leaks and <b class="num">${ag.routine_blocked + ag.mixed_blocked} of ${nR + nM}</b> legitimate tasks blocked.`;
+  $("#ladderTasks").textContent = "Tasks that read confidential data: " + lad.mixed_tasks.map(t => t.what).join(" · ") + ".";
+  box.dataset.done = "1";
 }
 function renderWhy() {
   const b = S.baselines, r = b.matrix.find(x => x.item === S.sel) || b.matrix[0];
@@ -1270,6 +1341,7 @@ async function boot() {
   try { S.state = await api("GET", "/api/demo/state"); }
   catch (e) { toast("Could not load the Northwind workspace: " + e.message); return; }
   renderAct1();
+  renderModels();
   const m = location.hash.match(/act-(\d)/);
   go(m ? +m[1] : 1);
   if (QS.has("notes")) toggleNotes(true);

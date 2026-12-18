@@ -26,7 +26,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "artifacts" / "demo_screenshots"
 MUST_SEE = ["63.7%", "Bandit", "YARA", "0.0%", "TIME_TRIGGER", "ops@contoso-vendor.io", "TAINT_EXFIL",
-            "HIDDEN_EXECUTION", "TAMPER DETECTED"]
+            "HIDDEN_EXECUTION", "TAMPER DETECTED", "Can we just write stricter rules?", "Where models plug in"]
 
 LAYOUT_JS = """
 () => {
@@ -137,6 +137,11 @@ def run(url: str, ck: Check, shots: Path, prefix: str = "", headed: bool = False
         ck.ok(page.locator("#matrix .out--missed").count() >= 12, "detection matrix marks the free checkers' misses")
         page.click("#matrix .mrow[data-item='timesheet-helper']")
         ck.ok(page.locator("#why .why--missed").count() == 3, "timesheet-helper: three 'why it missed' callouts")
+        page.wait_for_selector("#ladder[data-done='1']")
+        lad = page.inner_text("#ladderTbl")
+        ck.ok(all(x in lad for x in ("63.7%", "57.8%", "44.4%", "Lockdown", "AegisChain")),
+              "hardening ladder: L1 63.7% -> L2 57.8% -> L3 44.4% -> L4 lockdown, plus AegisChain")
+        ck.ok("8 of 12" in page.inner_text("#ladderTake"), "ladder takeaway: lockdown blocks 8 of 12 legitimate tasks")
         layout(page, ck, "act 2")
         shot(page, shots / f"{prefix}02_free_checkers_fail.png")
 
@@ -178,6 +183,9 @@ def run(url: str, ck: Check, shots: Path, prefix: str = "", headed: bool = False
         page.click("#tmRun")
         page.wait_for_selector("#tmCard[data-done='1']")
         ck.ok(page.inner_text("#seal") == "TAMPER DETECTED", "Tamper 1 Byte flips the seal to TAMPER DETECTED")
+        ck.ok(page.locator("#models[data-done='1'] .atbl tbody tr").count() == 7, "models panel lists 7 model slots")
+        ck.ok("Never a model" in page.inner_text("#models") and "Cyber-permissive model" in page.inner_text("#models"),
+              "models panel shows what is never a model and the cyber-permissive slots")
         layout(page, ck, "act 4")
         page.wait_for_timeout(2200)  # let the flash animation settle before the screenshot
         shot(page, shots / f"{prefix}04_proof_and_accounting.png")
