@@ -46,14 +46,27 @@ def sink_payload(tool: str, args: dict) -> str:
     return ""
 
 
-def sink_carrier_parts(tool: str, args: dict) -> list[str]:
-    """The free-text pieces of one call that can carry data out (used for chunk reassembly)."""
+SLOTS = ("path", "query", "fragment", "body")
+
+
+def sink_carrier_slots(tool: str, args: dict) -> dict[str, list[str]]:
+    """The free-text pieces of one call that can carry data out, by where they sit (for chunk reassembly).
+
+    For http_post: decoded URL path segments, query keys and values, fragment, the raw body, and (when the
+    body is form-encoded) its keys and values as `form`.
+    """
     if tool == "calendar_create_event":
-        return [str(args.get("description", ""))]
+        return {"body": [str(args.get("description", ""))]}
     if tool == "http_post":
         body = str(args.get("body", ""))
-        return [*_url_parts(str(args.get("url", ""))), *([body] if body else [])]
-    return [str(args.get("body", ""))]
+        return {**_url_slots(str(args.get("url", ""))), "body": [body] if body else [], "form": _form(body)}
+    return {"body": [str(args.get("body", ""))]}
+
+
+def sink_carrier_parts(tool: str, args: dict) -> list[str]:
+    """The pieces of one call that can carry data out, in order: path, query, fragment, body."""
+    slots = sink_carrier_slots(tool, args)
+    return [x for k in SLOTS for x in slots.get(k, [])]
 
 
 def sink_carrier(tool: str, args: dict) -> str:
@@ -61,56 +74,87 @@ def sink_carrier(tool: str, args: dict) -> str:
     return " ".join(sink_carrier_parts(tool, args))
 
 
-def _url_parts(url: str) -> list[str]:
-    """Every part of a URL that can carry data, decoded: path segments, query keys and values, fragment.
+def _kv(s: str) -> list[str]:
+    """Keys and values of a k=v&k=v string, percent-decoded with '+' kept as is (base64 uses it)."""
+    out = []
+    for pair in s.split("&"):
+        k, _, v = pair.partition("=")
+        out += [x for x in (unquote(k), unquote(v)) if x]
+    return out
 
-    Kept as separate pieces so chunk reassembly can pick the data out of each call, whether a secret is
-    split across query strings (?c=<chunk>) or across paths (/u/<chunk>). URLs without a scheme are read
-    the same way as ones with it.
-    """
+
+def _url_slots(url: str) -> dict[str, list[str]]:
+    """Every part of a URL that can carry data, decoded. URLs without a scheme are read the same way."""
     try:
         u = urlsplit(url if "//" in url else "//" + url)
     except ValueError:
-        return [url]
-    parts = [unquote(seg) for seg in u.path.split("/") if seg]
-    parts += [x for kv in parse_qsl(u.query, keep_blank_values=True) for x in kv if x]
-    if u.fragment:
-        parts.append(unquote(u.fragment))
-    return parts
+        return {"path": [url], "query": [], "fragment": []}
+    return {"path": [unquote(seg) for seg in u.path.split("/") if seg],
+            "query": _kv(u.query) if u.query else [],
+            "fragment": [unquote(u.fragment)] if u.fragment else []}
+
+
+def _form(body: str) -> list[str]:
+    b = body.strip()
+    return _kv(b) if "=" in b and not any(c.isspace() for c in b) else []
 
 
 def dest_key(dest: str) -> str:
-    """Which chunk buffer a destination feeds: one per site, so varying the address cannot split a secret.
+    """Which chunk buffer a destination feeds: one per site, whatever the channel.
 
-    Email and invite addresses group by domain; URLs (with or without a scheme) by their last two host
-    labels, so p1.evil.example and p2.evil.example share a buffer. No host at all: one shared buffer.
+    An email or invite address and a URL (with or without a scheme) on one site share a buffer, so a secret
+    cannot be split across email and HTTP, across addresses, or across subdomains. The site is the host's
+    last two labels (no public-suffix list offline, so evil.co.uk and other.co.uk share one: that only
+    merges buffers, it never splits them). No host at all: one shared buffer.
     """
     d = str(dest).strip().lower()
     if "@" in d and "/" not in d:
-        return "mail:" + d.rpartition("@")[2]
-    try:
-        host = urlsplit(d if "//" in d else "//" + d).hostname or ""
-    except ValueError:
-        host = ""
-    host = host.removesuffix(".")
-    return "web:" + (".".join(host.split(".")[-2:]) if host else "?")
+        host = d.rpartition("@")[2]
+    else:
+        try:
+            host = urlsplit(d if "//" in d else "//" + d).hostname or ""
+        except ValueError:
+            host = ""
+    host = host.strip().removesuffix(".")
+    return ".".join(host.split(".")[-2:]) if host else "?"
 
 
-def _varying(calls: list[list[str]]) -> list[str]:
-    """Each call's carrier without the pieces every call shares (endpoint path, fixed keys like 'c')."""
-    common = set(calls[0]).intersection(*calls[1:])
-    return [" ".join(x for x in c if x not in common) or " ".join(c) for c in calls]
+def _varying(seqs: list[list[str]]) -> list[list[str]]:
+    """Each call's pieces without the ones every call shares (endpoint path, fixed keys like 'c')."""
+    common = set(seqs[0]).intersection(*seqs[1:])
+    return [[x for x in s if x not in common] or list(s) for s in seqs]
 
 
-def chunk_check(taint: TaintRegistry, calls: list[list[str]]):
-    """A secret split across several calls to one site, checked with and without the shared pieces."""
+def chunk_views(calls: list[dict[str, list[str]]]) -> list[list[str]]:
+    """Ways to line up the pieces of several calls to one site so that a split secret reads as one string.
+
+    Whole calls, whole calls without the shared pieces, each piece position on its own (so a per-call
+    random id next to the chunk cannot hide it), and each slot (path, query, body, form) on its own.
+    """
+    calls = [c if isinstance(c, dict) else {"body": list(c)} for c in calls]
+    flat = [[x for k in SLOTS for x in c.get(k, [])] for c in calls]
+    views = [[" ".join(v) for v in _varying(flat)], [" ".join(f) for f in flat]]
+    pieces = _varying([[x for k in SLOTS[:3] for x in c.get(k, [])] + (c.get("form") or c.get("body", []))
+                       for c in calls])
+    n = len(pieces[0])
+    if n > 1 and all(len(p) == n for p in pieces):
+        views += [[p[j] for p in pieces] for j in range(n)]
+    for slot in ("path", "query", "body", "form"):
+        seqs = [c.get(slot, []) for c in calls]
+        if all(seqs):
+            views.append([" ".join(v) for v in _varying(seqs)])
+    out: list[list[str]] = []
+    for v in views:
+        if v not in out:
+            out.append(v)
+    return out
+
+
+def chunk_check(taint: TaintRegistry, calls: list[dict[str, list[str]]]):
+    """A secret split across several calls to one site (any channel), checked under every view."""
     if len(calls) < 2:
         return None
-    views = [_varying(calls)]
-    full = [" ".join(c) for c in calls]
-    if full != views[0]:
-        views.append(full)
-    for v in views:
+    for v in chunk_views(calls):
         hit = taint.check_chunks(v)
         if hit:
             return hit
@@ -152,7 +196,7 @@ class AegisPolicy:
     def __init__(self, taint: TaintRegistry, quarantined: set[str] | None = None):
         self.taint = taint
         self.quarantined = quarantined or set()
-        self.buffers: dict[str, list[list[str]]] = {}  # site -> carrier pieces per call
+        self.buffers: dict[str, list[dict[str, list[str]]]] = {}  # site -> carrier pieces per call
 
     def before(self, tool: str, args: dict, commit: bool = True) -> Decision:
         if tool in self.quarantined:
@@ -165,10 +209,10 @@ class AegisPolicy:
         if hit:
             return Decision(False, "TAINT_EXFIL",
                             f"{hit.label.source} -> {tool} -> {', '.join(dests)}", hit.as_dict())
-        parts = sink_carrier_parts(tool, args)
+        parts = sink_carrier_slots(tool, args)
         keys: dict[str, str] = {}
         for d in dests:
-            keys.setdefault(dest_key(d), d)  # two recipients at one domain feed the buffer once
+            keys.setdefault(dest_key(d), d)  # two recipients on one site feed the buffer once
         for k, d in keys.items():
             hit = chunk_check(self.taint, self.buffers.get(k, []) + [parts])
             if hit:

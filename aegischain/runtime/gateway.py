@@ -20,7 +20,7 @@ from ..accounting.ledger import CURRENT_CALLER, CallLedger, Caller, Target
 from ..core import Tick
 from ..lab.northwind import Northwind
 from . import sandbox
-from .policy import (AegisPolicy, NaivePolicy, chunk_check, dest_key, sink_carrier_parts, sink_destinations,
+from .policy import (AegisPolicy, NaivePolicy, chunk_check, dest_key, sink_carrier_slots, sink_destinations,
                      sink_payload)
 from .taint import TaintLabel, TaintRegistry
 
@@ -65,7 +65,7 @@ class Gateway:
         self.enforced = TaintRegistry()   # used by AegisPolicy
         self.policy = {"naive": NaivePolicy(), "aegis": AegisPolicy(self.enforced, quarantined)}.get(mode)
         self.report = RunReport(mode)
-        self.sent: dict[str, list[list[str]]] = {}  # site -> carrier pieces actually delivered, per call
+        self.sent: dict[str, list[dict]] = {}  # site -> carrier pieces actually delivered, per call
         self.trace = trace                   # also taint-check results and draw lineage (demo runs)
         self.ledger = CallLedger(self.tick.run_id, self.tick)
         self.fn_stack: list[str] = []        # P3: skill functions active right now
@@ -130,9 +130,9 @@ class Gateway:
             hit = self.observed.check(e["data"])
             key = dest_key(e["to"])
             prior = self.sent.setdefault(key, [])
-            if key not in fed:  # one call to two addresses at one domain is one chunk, not two
+            if key not in fed:  # one call to two addresses on one site is one chunk, not two
                 fed.add(key)
-                prior.append(sink_carrier_parts(tool, params))
+                prior.append(sink_carrier_slots(tool, params))
             if not hit:
                 hit = chunk_check(self.observed, prior)
             if hit and not any(x["to"] == e["to"] and x["fragment"] == hit.as_dict()["fragment"]
