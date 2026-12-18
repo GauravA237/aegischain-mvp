@@ -1,7 +1,7 @@
-"""v3 acceptance tests (blueprint section 10) for what is built: C9 accounting + necessity, C8 validator.
+"""v3 acceptance tests (blueprint section 10): C9 accounting + necessity, C8 validator, integration.
 
-Not built in this pass (and not tested here): budgets / LOOP_DETECTED / RETRY_STORM (tests 4, 5) and the
-install registry (tests 17, 18).
+Tests 4 and 5 (budgets, LOOP_DETECTED, RETRY_STORM) live in tests/test_budgets.py, tests 17 and 18 (install
+registry) in tests/test_registry.py, and test 22 (console state + offline export) in tests/test_console_v3.py.
 """
 import io
 import sqlite3

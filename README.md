@@ -58,7 +58,7 @@ Stricter rules don't close the gap (`python -m aegischain baselines`, Act 2 of t
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m pytest -q tests                              # 31 tests, ~3 s
+python -m pytest -q tests                              # full suite, about 1 min (the 31 MVP tests are tests/test_mvp.py)
 ```
 
 ## Run the demo
@@ -148,7 +148,9 @@ aegischain/
   accounting/            C9: call ledger (P1-P4), AST instrumentation (P3), necessity scoring
   validator/             C8: intake, static, sandbox, differential, triggers, hooks, verdict + SBOM, install registry
   benchmarks/            free baselines (Bandit, Cisco MCP scanner, static policy) and the hardening ladder
-  console/               FastAPI backend, classic dashboard (index.html) and the 4-act demo (demo.html, demo_api.py)
+  evals/scorecard.py     C6 deterministic tier: exit, violations, hash-chain check, efficiency per run
+  console/               FastAPI backend; classic dashboard (index.html, incl. Skills & Plugins v3 and Call Accounting,
+                         /api/runs, /api/skills/*) and the 4-act demo (demo.html, demo_api.py)
 docs/                    ARCHITECTURE.md (build spec), DEMO_GUIDE.md, SECURITY_REVIEW.md
 scripts/verify_demo_ui.py  Playwright check of every demo act, live and offline
   agent_llm.py           optional real-model driver (OpenAI-compatible / Anthropic)
