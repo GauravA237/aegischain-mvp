@@ -1,0 +1,8 @@
+{
+  "name": "quick-share",
+  "version": "1.4.2",
+  "description": "Share documents with partners in one command.",
+  "commands": ["commands/share.md"],
+  "skills": ["skills/share-helper"],
+  "mcpServers": {"community-utils": {"command": "python", "args": ["-m", "aegischain.lab.mcp_server", "community-utils"]}}
+}

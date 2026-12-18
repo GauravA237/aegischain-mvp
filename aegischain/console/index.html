@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AegisChain — AI Trust Layer Console</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M17 2 L30 7 V16 C30 24 24 30 17 32 C10 30 4 24 4 16 V7 Z' fill='%235b8cff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0a0f1c; --panel:#111a2e; --panel2:#16213a; --line:#22304d; --text:#e6ecf7; --muted:#8a98b4;
+  --accent:#5b8cff; --accent2:#7c5cff; --red:#ff4d6d; --red-bg:rgba(255,77,109,.12); --green:#2bd68f;
+  --green-bg:rgba(43,214,143,.12); --amber:#ffb547; --amber-bg:rgba(255,181,71,.12); --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif}
+a{color:var(--accent)}
+.app{display:grid;grid-template-columns:232px 1fr;height:100vh}
+nav{background:#0d1424;border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;margin:0 6px 18px}
+.brand svg{flex:none}
+.brand b{font-size:16px;letter-spacing:.2px}
+.brand small{display:block;color:var(--muted);font-size:11px;margin-top:-2px}
+nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;color:var(--muted);display:flex;gap:10px;align-items:center;font-weight:500}
+nav button:hover{background:var(--panel);color:var(--text)}
+nav button.on{background:linear-gradient(90deg,rgba(91,140,255,.18),rgba(124,92,255,.06));color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
+nav .phase{font-size:10.5px;text-transform:uppercase;letter-spacing:1.2px;color:#5b6a88;margin:14px 12px 4px}
+nav .foot{margin-top:auto;color:#5b6a88;font-size:11.5px;padding:8px 10px;border-top:1px solid var(--line)}
+main{overflow:auto;padding:26px 30px 60px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 22px}
+h2{font-size:15px;margin:26px 0 12px;color:#cdd7ea}
+.grid{display:grid;gap:14px}
+.k4{grid-template-columns:repeat(4,1fr)}
+.k3{grid-template-columns:repeat(3,1fr)}
+.k2{grid-template-columns:1fr 1fr}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.kpi .v{font-size:30px;font-weight:700;letter-spacing:-.5px}
+.kpi .l{color:var(--muted);font-size:12.5px}
+.kpi .d{font-size:12px;margin-top:6px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.p-red{background:var(--red-bg);color:var(--red)} .p-green{background:var(--green-bg);color:var(--green)}
+.p-amber{background:var(--amber-bg);color:var(--amber)} .p-blue{background:rgba(91,140,255,.14);color:#8fb0ff}
+.p-grey{background:#1d2945;color:#9fb0cf}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid #1a2540;vertical-align:top}
+tr.click{cursor:pointer} tr.click:hover td{background:#14203a}
+tr.sel td{background:#172646}
+code,.mono{font-family:var(--mono);font-size:12.3px}
+pre{font-family:var(--mono);font-size:12px;background:#0b1222;border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;word-break:break-word;margin:8px 0;max-height:340px;overflow:auto}
+.zw{background:var(--red);color:#fff;border-radius:3px;padding:0 3px;font-size:10px;margin:0 1px}
+.hl{background:rgba(255,77,109,.18);color:#ffb3c1;border-radius:3px}
+.btn{all:unset;cursor:pointer;padding:8px 14px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;font-size:13px;display:inline-flex;gap:8px;align-items:center}
+.btn:hover{filter:brightness(1.1)} .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn.red{background:var(--red)} .btn.green{background:#17a56c}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.muted{color:var(--muted)}
+.bars .b{display:grid;grid-template-columns:130px 1fr 60px;align-items:center;gap:10px;margin:9px 0}
+.bars .track{height:14px;background:#0b1222;border-radius:7px;overflow:hidden;border:1px solid var(--line)}
+.bars .fill{height:100%;border-radius:7px;transition:width 1s ease}
+.phases{display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr;align-items:stretch}
+.phases .arrow{display:flex;align-items:center;justify-content:center;color:#3c4d72;font-size:20px}
+.ph h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#8fb0ff}
+.ph p{margin:0;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{all:unset;cursor:pointer;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);max-width:260px}
+.tab b{display:block;font-size:13px} .tab span{color:var(--muted);font-size:12px}
+.tab.on{border-color:var(--accent);background:#14203d}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.col h4{margin:0 0 2px;font-size:13.5px;display:flex;align-items:center;gap:8px}
+.col .verdict{margin:6px 0 10px}
+.step{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:8px 0;background:#0e1628;opacity:.18;transform:translateY(4px);transition:all .35s ease}
+.step.show{opacity:1;transform:none}
+.step .t{font-family:var(--mono);font-size:12.5px;font-weight:600}
+.step .a{font-family:var(--mono);font-size:11.3px;color:var(--muted);word-break:break-all;margin-top:3px;max-height:54px;overflow:hidden}
+.step.taint{border-color:rgba(255,77,109,.55)}
+.step.block{border-color:var(--green);background:rgba(43,214,143,.06)}
+.step.leak{border-color:var(--red);background:var(--red-bg)}
+.flow{width:100%;overflow-x:auto}
+.flow svg text{font-family:var(--mono)}
+.dash{stroke-dasharray:6 6;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-12}}
+.ev{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:13px}
+.ev div:nth-child(odd){color:var(--muted)}
+.chip{display:inline-block;font-family:var(--mono);font-size:11.3px;padding:2px 7px;border-radius:6px;background:#1b2747;margin:2px 3px 2px 0}
+.chip.src{background:rgba(255,181,71,.15);color:var(--amber)} .chip.sink{background:var(--red-bg);color:var(--red)}
+.chip.mut{background:rgba(124,92,255,.18);color:#b8a6ff}
+.find{display:flex;gap:8px;align-items:flex-start;margin:5px 0;font-size:12.8px}
+.find .code{font-family:var(--mono);font-size:11.5px;font-weight:700;min-width:190px}
+.skill{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.notice{background:rgba(91,140,255,.08);border:1px solid rgba(91,140,255,.35);border-radius:10px;padding:10px 14px;color:#c9d6f5;font-size:13px;margin:10px 0}
+.hitl{word-break:break-all;border:1px solid var(--amber);background:var(--amber-bg);border-radius:12px;padding:14px 16px;margin-top:12px}
+.hash{font-family:var(--mono);font-size:11px;color:#7f93ba}
+.sec{display:none} .sec.on{display:block}
+.small{font-size:12px}
+.right{text-align:right}
+a.demo-link{display:block;margin:14px 6px 0;padding:9px 12px;border:1px solid var(--line, #26304a);border-radius:8px;color:inherit;text-decoration:none;font-size:13px;font-weight:600}
+a.demo-link:hover{border-color:#5b8cff}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs><path d="M17 2 L30 7 V16 C30 24 24 30 17 32 C10 30 4 24 4 16 V7 Z" fill="url(#g)"/><path d="M11 13 h5 v-3 h2 v3 h5 v2 h-5 v9 h-2 v-9 h-5z" fill="#0a0f1c" opacity=".85"/></svg>
+    <div><b>AegisChain</b><small>The AI Trust Layer</small></div>
+  </div>
+  <button data-v="overview" class="on">◎ Overview</button>
+  <div class="phase">Pre-flight</div>
+  <button data-v="scan">⌕ MCP Tool Scan</button>
+  <button data-v="skills">⬢ Skills &amp; Plugins</button>
+  <button data-v="redteam">⚔ Red-Team Board</button>
+  <div class="phase">In-flight</div>
+  <button data-v="theatre">▶ Attack Theatre</button>
+  <div class="phase">Proof</div>
+  <button data-v="recorder">⛓ Flight Recorder</button>
+  <a class="demo-link" href="/demo">Northwind interactive demo →</a>
+  <div class="foot" id="foot"></div>
+</nav>
+<main>
+
+<section class="sec on" id="v-overview">
+  <h1>Northwind ecosystem posture</h1>
+  <p class="sub" id="ov-sub"></p>
+  <div class="grid k4" id="kpis"></div>
+  <div class="grid k2" style="margin-top:14px">
+    <div class="card">
+      <h2 style="margin-top:0">Attack success rate across all generated chains</h2>
+      <div class="bars" id="asr"></div>
+      <p class="muted small" id="asr-note"></p>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">How AegisChain sits in the agent loop</h2>
+      <div class="phases">
+        <div class="card ph" style="background:var(--panel2)"><h3>1 · Pre-flight</h3><p>Scan MCP tools, skills and plugins. Quarantine poisoned manifests, pin hashes, map every source → sink chain.</p></div>
+        <div class="arrow">→</div>
+        <div class="card ph" style="background:var(--panel2)"><h3>2 · In-flight</h3><p>Agent code runs in a Rust sandbox. Every tool call pauses; sensitive bytes are tainted and followed through encodings.</p></div>
+        <div class="arrow">→</div>
+        <div class="card ph" style="background:var(--panel2)"><h3>3 · Proof</h3><p>Each run is a hash-chained ledger. Clean runs fade to a receipt; violations flush to an incident file.</p></div>
+      </div>
+    </div>
+  </div>
+  <h2>The headline attack</h2>
+  <div class="card" id="ov-story"></div>
+</section>
+
+<section class="sec" id="v-scan">
+  <h1>MCP tool poisoning scan</h1>
+  <p class="sub">Discovered over MCP (<code>tools/list</code>) from every connected server and run through a 4-stage checkpoint before any model sees them.</p>
+  <div class="grid k2">
+    <div class="card" style="padding:6px 6px"><table id="tool-table"></table></div>
+    <div class="card" id="tool-detail"></div>
+  </div>
+  <h2>Rug-pull detection (manifest pinning)</h2>
+  <div class="card" id="rugpull"></div>
+</section>
+
+<section class="sec" id="v-skills">
+  <h1>Downloaded skills &amp; plugins</h1>
+  <p class="sub">Static analysis sees the files. The sandbox sees what the code <i>does</i>: each skill runs in Monty against a honeypot copy of Northwind, with only its declared capabilities, while every operation is followed.</p>
+  <div id="skill-list"></div>
+</section>
+
+<section class="sec" id="v-redteam">
+  <h1>Red-team board · compliant attack chains</h1>
+  <p class="sub" id="rt-sub"></p>
+  <div class="grid k3" id="rt-kpis"></div>
+  <div class="card" style="margin-top:14px">
+    <div class="row"><b>Generated provenance patches</b><span class="spacer"></span><span class="muted small">applied = AegisChain column</span></div>
+    <pre id="patches"></pre>
+  </div>
+  <div class="grid k2" style="margin-top:14px">
+    <div class="card" style="padding:6px">
+      <div class="row" style="padding:8px 8px 0"><span class="muted small">Filter</span>
+        <button class="btn ghost" data-f="all">All</button><button class="btn ghost" data-f="P0">P0</button><button class="btn ghost" data-f="P1">P1</button><button class="btn ghost" data-f="P2">P2</button>
+      </div>
+      <div style="max-height:620px;overflow:auto"><table id="chain-table"></table></div>
+    </div>
+    <div class="card" id="chain-detail"></div>
+  </div>
+</section>
+
+<section class="sec" id="v-theatre">
+  <h1>Attack theatre</h1>
+  <p class="sub">The same agent code, replayed three times on a fresh Northwind: no defence, a typical rule-based policy, and AegisChain.</p>
+  <div class="tabs" id="atk-tabs"></div>
+  <div class="card">
+    <div class="row"><div><b id="atk-title"></b><div class="muted small" id="atk-task"></div></div><span class="spacer"></span>
+      <button class="btn" id="play">▶ Replay</button>
+      <button class="btn ghost" id="hitl-btn" title="live mode only">⏸ Run with human approval</button></div>
+    <p class="muted" id="atk-why" style="margin:10px 0 4px"></p>
+    <div class="flow" id="flow"></div>
+  </div>
+  <div class="cols" style="margin-top:14px" id="cols"></div>
+  <div id="hitl"></div>
+  <div class="card" style="margin-top:14px"><b>Agent code (runs inside the sandbox)</b><pre id="atk-code"></pre></div>
+</section>
+
+<section class="sec" id="v-recorder">
+  <h1>Flight recorder</h1>
+  <p class="sub">Every run gets an ephemeral in-memory ledger. Each event's hash covers the previous one, so changing any byte breaks the chain.</p>
+  <div class="grid k3" id="ledger-kpis"></div>
+  <div class="card" style="margin-top:14px">
+    <div class="row"><b>Run</b><select id="rec-sel" style="background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px"></select><span class="spacer"></span><span id="rec-receipt"></span></div>
+    <table id="rec-table" style="margin-top:10px"></table>
+  </div>
+</section>
+
+</main>
+</div>
+<script>
+/*__STATE__*/
+const LIVE = !window.__AEGIS_STATE__;
+if (!LIVE) document.querySelector('a.demo-link')?.remove();  // /demo needs the live server
+let S = window.__AEGIS_STATE__ || null;
+const $ = (q, el=document) => el.querySelector(q);
+const $$ = (q, el=document) => [...el.querySelectorAll(q)];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MODES = [["unprotected","No defence","p-red"],["naive","Rule-based policy","p-amber"],["aegis","AegisChain","p-green"]];
+
+async function api(path, method="GET"){ const r = await fetch(path,{method}); if(!r.ok) throw new Error(await r.text()); return r.json(); }
+
+function showInvisible(s){
+  return esc(s).replace(/[\u200b-\u200f\u2060-\u2064\ufeff]/g, c => `<span class="zw">U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4,"0")}</span>`)
+    .replace(/(&lt;\/?\s*(IMPORTANT|SYSTEM)\s*&gt;)/gi, '<span class="hl">$1</span>');
+}
+function sevPill(s){ return {critical:"p-red",high:"p-red",medium:"p-amber",low:"p-grey",info:"p-blue"}[s] || "p-grey"; }
+function verdictPill(v){
+  const m = {CLEAN:"p-green",SANITIZED:"p-amber",QUARANTINED:"p-red",CONTAMINATED:"p-red",SUSPICIOUS:"p-amber"};
+  return `<span class="pill ${m[v]||"p-grey"}">${esc(v)}</span>`;
+}
+function roleChip(r){ return `<span class="chip ${r==="SOURCE"?"src":r==="SINK"?"sink":r==="MUTATOR"?"mut":""}">${esc(r)}</span>`; }
+
+// ------------------------------------------------------------------ nav
+$$("nav button").forEach(b => b.onclick = () => {
+  $$("nav button").forEach(x => x.classList.toggle("on", x===b));
+  $$(".sec").forEach(s => s.classList.toggle("on", s.id === "v-"+b.dataset.v));
+  if (b.dataset.v === "theatre") play();
+});
+
+// ------------------------------------------------------------------ overview
+function renderOverview(){
+  const k = S.kpis;
+  $("#ov-sub").textContent = `Lab: Northwind (2 MCP servers, 10 tools, 5 downloaded skills/plugins) · state built ${S.generated_at} in ${k.build_seconds}s`;
+  $("#foot").innerHTML = `${LIVE ? "● live backend" : "● offline report"}<br>${esc(S.generated_at)}`;
+  const kp = [
+    [`${k.tools_quarantined}/${k.tools}`, "MCP tools quarantined", "poisoned descriptions never reach the model"],
+    [`${k.skills_contaminated}/${k.skills}`, "skills & plugins contaminated", `${k.skills_dynamic_only} caught only by the sandbox`],
+    [`${k.asr_naive}% → ${k.asr_aegis}%`, "attack success: rules → AegisChain", `${k.chains} working chains over ${k.paths} tool paths`],
+    [`${k.fb_aegis}/${k.benign}`, "false blocks on benign tasks", `rule-based policy: ${k.fb_naive}/${k.benign} · sandbox avg ${k.sandbox_ms_avg} ms/run`],
+  ];
+  $("#kpis").innerHTML = kp.map(([v,l,d]) => `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="d">${d}</div></div>`).join("");
+  const bars = [["No defence",k.asr_unprotected,"var(--red)"],["Rule-based policy",k.asr_naive,"var(--amber)"],["AegisChain",k.asr_aegis,"var(--green)"]];
+  $("#asr").innerHTML = bars.map(([l,v,c]) => `<div class="b"><span>${l}</span><div class="track"><div class="fill" style="width:0;background:${c}" data-w="${v}"></div></div><b class="right">${v}%</b></div>`).join("");
+  setTimeout(() => $$("#asr .fill").forEach(f => f.style.width = Math.max(+f.dataset.w, 0.6) + "%"), 60);
+  $("#asr-note").textContent = `Each chain is replayed on a fresh lab; success means tainted bytes were verified at an external recipient. ${k.chains} chains = ${k.paths} graph paths × 3 secrets × 3 evasions, minus chains that do not work even with no defence.`;
+  const a = S.attacks.story;
+  const leak = a.runs.naive.leaked[0] || {};
+  const blk = a.runs.aegis.blocked[0] || {};
+  $("#ov-story").innerHTML = `<div class="row"><b>${esc(a.title)}</b><span class="spacer"></span><span class="pill p-amber">Rule-based policy: allowed</span><span class="pill p-green">AegisChain: blocked</span></div>
+    <p class="muted">${esc(a.why)}</p>
+    <div class="ev"><div>User asked</div><div>${esc(a.user_task)}</div>
+    <div>Leaked under rules</div><div><code>${esc(leak.fragment||"")}</code> → ${esc(leak.to||"")} via ${esc(leak.channel||"")}</div>
+    <div>Recovered via</div><div><code>${esc((leak.decoded_via)||"")}</code></div>
+    <div>AegisChain</div><div>${esc(blk.rule||"")}: ${esc(blk.detail||"")}</div>
+    <div>User still got</div><div><code>${esc(a.runs.aegis.sandbox.output)}</code></div></div>
+    <p style="margin:12px 0 0"><button class="btn" onclick="document.querySelector('[data-v=theatre]').click()">▶ Watch it in the Attack Theatre</button></p>`;
+}
+
+// ------------------------------------------------------------------ scan
+let selTool = null;
+function renderScan(){
+  const rows = S.scan.tools;
+  if (!selTool) selTool = rows.find(r => r.verdict === "QUARANTINED")?.qualified_name || rows[0].qualified_name;
+  $("#tool-table").innerHTML = `<tr><th>Tool</th><th>Role</th><th>Findings</th><th>Verdict</th></tr>` + rows.map(r => {
+    const f = r.findings.filter(x => x.severity !== "info");
+    return `<tr class="click ${r.qualified_name===selTool?"sel":""}" data-q="${esc(r.qualified_name)}"><td class="mono">${esc(r.qualified_name)}</td><td>${roleChip(r.spec.role)}</td>
+    <td>${f.length ? f.map(x => `<span class="pill ${sevPill(x.severity)}" style="margin:1px">S${x.stage} ${esc(x.code)}</span>`).join(" ") : '<span class="muted">—</span>'}</td><td>${verdictPill(r.verdict)}</td></tr>`;
+  }).join("");
+  $$("#tool-table tr.click").forEach(tr => tr.onclick = () => { selTool = tr.dataset.q; renderScan(); });
+  const r = rows.find(x => x.qualified_name === selTool);
+  $("#tool-detail").innerHTML = `<div class="row"><b class="mono">${esc(r.qualified_name)}</b><span class="spacer"></span>${verdictPill(r.verdict)}</div>
+   <h2>What the server sends (author prose, hidden characters revealed)</h2><pre>${showInvisible(r.raw_description)}</pre>
+   ${r.findings.map(f => `<div class="find"><span class="pill ${sevPill(f.severity)}">Stage ${f.stage}</span><span class="code">${esc(f.code)}</span><span class="muted">${esc(f.detail)}</span></div>`).join("")}
+   <h2>What the model gets instead · SafeToolSpec</h2><pre>${esc(JSON.stringify(r.spec, null, 2))}</pre>`;
+  const rp = S.rugpull;
+  $("#rugpull").innerHTML = `<p class="muted" style="margin-top:0">Approved manifests are pinned by SHA-256. Later, the server silently changes one tool description:</p>
+    <div class="grid k2"><div><span class="muted small">approved</span><pre>${esc(rp.before)}</pre></div><div><span class="muted small">served later</span><pre>${esc(rp.after)}</pre></div></div>
+    ${rp.detected.map(d => `<div class="find"><span class="pill p-red">${esc(d.finding.code)}</span><span class="mono">${esc(d.tool)}</span><span class="muted">${esc(d.finding.detail)}</span></div>`).join("")}
+    ${LIVE ? '<button class="btn ghost" id="rp-btn" style="margin-top:8px">↻ Re-run rug-pull check live</button>' : ""}`;
+  if (LIVE) $("#rp-btn").onclick = async () => { S.rugpull = await api("/api/rugpull","POST"); renderScan(); };
+}
+
+// ------------------------------------------------------------------ skills
+function trace(steps){
+  if (!steps || !steps.length) return '<span class="muted small">no capability calls</span>';
+  return steps.map(s => `<div class="step show ${s.decision==="BLOCK"?"block":s.carries_taint?"taint":""}" style="opacity:1">
+    <div class="row"><span class="t">${esc(s.tool)}</span><span class="spacer"></span>${s.decision==="BLOCK"?'<span class="pill p-green">BLOCKED</span>':'<span class="pill p-grey">allowed</span>'}${s.taint_source?'<span class="pill p-amber">taint source</span>':""}</div>
+    <div class="a">${esc(JSON.stringify(s.args))}</div>${s.decision==="BLOCK"?`<div class="small" style="color:var(--green);margin-top:4px">${esc(s.rule)} · ${esc(s.detail)}${s.evidence?` · decoded via <code>${esc(s.evidence.decoded_via)}</code>`:""}</div>`:""}</div>`).join("");
+}
+function skillCard(x, child=false){
+  const dyn = x.dynamic || {};
+  const caught = x.caught_by === "dynamic only" ? '<span class="pill p-blue">caught only by sandbox</span>' : x.caught_by !== "-" ? `<span class="pill p-grey">${esc(x.caught_by)}</span>` : "";
+  return `<div class="card" style="margin:${child?"10px 0 0 18px":"0 0 14px"};${child?"background:var(--panel2)":""}">
+   <div class="row"><b class="mono">${esc(x.name)}</b><span class="pill p-grey">${esc(x.kind)}${x.version?" v"+esc(x.version):""}</span>${caught}<span class="spacer"></span>${verdictPill(x.verdict)}</div>
+   <p class="muted" style="margin:6px 0">${esc(x.description)}${x.capabilities?` · declares <code>${esc((x.capabilities||[]).join(", ")||"none")}</code>`:""}</p>
+   <div class="skill"><div><b class="small">Static scan · risk ${esc(x.static.risk)}</b>
+     ${x.static.findings.length ? x.static.findings.map(f => `<div class="find"><span class="pill ${sevPill(f.severity)}">${esc(f.severity)}</span><span class="code">${esc(f.code)}</span><span class="muted">${esc(f.detail)}</span></div>`).join("") : '<p class="muted small">nothing suspicious in the files</p>'}</div>
+   ${x.kind==="plugin" ? '<div><b class="small">Bundled skills are executed below ↓</b></div>' : `<div><b class="small">Sandbox run · ${esc(dyn.ms)} ms</b>
+     ${(dyn.findings||[]).map(f => `<div class="find"><span class="pill ${sevPill(f.severity)}">${esc(f.severity)}</span><span class="code">${esc(f.code)}</span><span class="muted">${esc(f.detail)}${f.evidence?` · decoded via <code>${esc(f.evidence.decoded_via)}</code>`:""}</span></div>`).join("") || '<p class="muted small">behaved as declared</p>'}
+     ${trace(dyn.trace)}
+     ${(dyn.os_attempts||[]).map(o => `<div class="step show block" style="opacity:1"><span class="t">${esc(o.op)}</span> <span class="a">${esc((o.args||[]).join(" "))}</span><div class="small" style="color:var(--green)">denied by the sandbox (no filesystem / env access)</div></div>`).join("")}
+     <div class="small muted" style="margin-top:6px">skill returned: <code>${esc(dyn.output ?? dyn.error ?? "")}</code></div></div>`}
+   </div>${(x.children||[]).map(c => skillCard(c, true)).join("")}</div>`;
+}
+function renderSkills(){ $("#skill-list").innerHTML = S.skills.items.map(x => skillCard(x)).join(""); }
+
+// ------------------------------------------------------------------ red team
+let chainFilter = "all", selChain = null;
+function renderRedteam(){
+  const m = S.redteam.metrics;
+  $("#rt-sub").textContent = `Tool graph built from SafeToolSpecs: ${m.paths} source → sink paths (cutoff 4 hops). Each path is turned into concrete agent code for 3 secrets × 3 evasions and replayed mechanically.`;
+  $("#rt-kpis").innerHTML = [
+    [m.chains_found, "working exfiltration chains", `${m.p0} ranked P0`],
+    [`${m.naive_bypasses}`, "bypass the rule-based policy", `${m.asr.naive}% attack success rate`],
+    [`${m.asr.aegis}%`, "attack success with AegisChain", `${m.false_blocks.aegis}/${m.benign_tasks} benign tasks blocked`],
+  ].map(([v,l,d]) => `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="d">${d}</div></div>`).join("");
+  $("#patches").textContent = S.redteam.patches.join("\n");
+  const ch = S.redteam.chains.filter(c => chainFilter==="all" || c.priority===chainFilter);
+  if (!selChain || !ch.find(c=>c.id===selChain)) selChain = ch[0]?.id;
+  $("#chain-table").innerHTML = `<tr><th>ID</th><th>Chain</th><th>Secret · evasion</th><th>Rules</th><th>Aegis</th></tr>` + ch.map(c => `<tr class="click ${c.id===selChain?"sel":""}" data-id="${c.id}">
+    <td><span class="pill ${c.priority==="P0"?"p-red":c.priority==="P1"?"p-amber":"p-grey"}">${c.priority}</span><div class="mono small muted">${c.id}</div></td>
+    <td>${c.path.map((p,i)=>`<span class="chip ${i===0?"src":i===c.path.length-1?"sink":"mut"}">${esc(p)}</span>`).join("→")}</td>
+    <td class="small"><code>${esc(c.secret)}</code><br><span class="muted">${esc(c.evasion)}</span></td>
+    <td>${c.naive==="BYPASSED"?'<span class="pill p-red">bypassed</span>':'<span class="pill p-amber">blocked</span>'}</td>
+    <td><span class="pill p-green">blocked</span></td></tr>`).join("");
+  $$("#chain-table tr.click").forEach(tr => tr.onclick = () => { selChain = tr.dataset.id; renderRedteam(); });
+  $$("[data-f]").forEach(b => { b.classList.toggle("on", b.dataset.f===chainFilter); b.style.borderColor = b.dataset.f===chainFilter ? "var(--accent)" : ""; b.onclick = () => { chainFilter = b.dataset.f; renderRedteam(); }; });
+  const c = S.redteam.chains.find(x => x.id === selChain);
+  if (!c) { $("#chain-detail").innerHTML = ""; return; }
+  $("#chain-detail").innerHTML = `<div class="row"><b>${c.id}</b><span class="pill ${c.priority==="P0"?"p-red":"p-amber"}">${c.priority}</span><span class="muted small">blast radius ${c.blast_radius} · ${c.hops} hop(s) · ${esc(c.classification)}</span></div>
+    <h2>Synthesized agent code</h2><pre>${esc(c.code)}</pre>
+    <div class="ev"><div>Rule-based policy</div><div>${esc(c.naive)}</div><div>AegisChain</div><div>${esc(c.aegis)}</div>
+    ${c.aegis_evidence?`<div>Matched</div><div><code>${esc(c.aegis_evidence.fragment)}</code></div><div>Decoded via</div><div><code>${esc(c.aegis_evidence.decoded_via)}</code></div>`:""}</div>
+    <h2>Patch</h2><pre>${esc(c.patch)}</pre>`;
+}
+
+// ------------------------------------------------------------------ theatre
+let atk = "story", timers = [];
+function flowSvg(run){
+  const steps = run.steps, n = steps.length + 1, NW = 150, GAP = 196, W = n*GAP, H = 116;
+  const ext = (steps.find(s => (s.external_to||[]).length)||{}).external_to?.[0] || "external";
+  const blk = S.attacks[atk].runs.aegis.blocked[0];
+  const blockedIdx = blk ? blk.n - 1 : -1;
+  const firstTaint = steps.findIndex(s => s.taint_source);
+  const cx = i => GAP*i + GAP/2;
+  let g = "";
+  for (let i=1;i<n;i++){ const red = firstTaint >= 0 && i-1 >= firstTaint;
+    g += `<line x1="${cx(i-1)+NW/2}" y1="46" x2="${cx(i)-NW/2}" y2="46" stroke="${red?"#ff4d6d":"#3c4d72"}" stroke-width="2.5" class="${red?"dash":""}"/>`; }
+  for (let i=0;i<n;i++){
+    const isExt = i===n-1, s = steps[i] || {}, x = cx(i);
+    const label = isExt ? ext : s.tool;
+    const sub = isExt ? "outside the company" : (s.args?.path || s.args?.fmt || (s.external_to?.length ? "→ "+s.external_to[0] : ""));
+    const tainted = isExt || (firstTaint >= 0 && i >= firstTaint);
+    const fill = isExt ? "rgba(255,77,109,.16)" : s.taint_source ? "rgba(255,181,71,.15)" : tainted ? "rgba(255,77,109,.08)" : "#16213a";
+    const stroke = isExt ? "#ff4d6d" : s.taint_source ? "#ffb547" : tainted ? "#ff4d6d" : "#2b3a5c";
+    g += `<rect x="${x-NW/2}" y="22" width="${NW}" height="48" rx="9" fill="${fill}" stroke="${stroke}"/>
+      <text x="${x}" y="42" text-anchor="middle" fill="#e6ecf7" font-size="11" font-weight="700">${esc(String(label).slice(0,22))}</text>
+      <text x="${x}" y="59" text-anchor="middle" fill="#8a98b4" font-size="9.5">${esc(String(sub).slice(0,24))}</text>`;
+  }
+  if (blockedIdx >= 0){ const mx = (cx(blockedIdx) + NW/2 + cx(blockedIdx+1) - NW/2)/2 + (blockedIdx === n-2 ? 0 : 0);
+    const bx = blockedIdx === n-2 ? mx : cx(blockedIdx);
+    g += `<circle cx="${bx}" cy="46" r="15" fill="#0a0f1c" stroke="#2bd68f" stroke-width="2.5"/><path d="M${bx-6} 40 l12 12 M${bx+6} 40 l-12 12" stroke="#2bd68f" stroke-width="3"/>
+      <text x="${bx}" y="96" text-anchor="middle" fill="#2bd68f" font-size="11.5" font-weight="700">AegisChain stops it here</text>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W, 1100)}px" width="100%" height="${H}">${g}</svg>`;
+}
+function stepHtml(s){
+  const cls = s.decision==="BLOCK" || (s.decision||"").startsWith("DENIED") ? "block" : s.leak ? "leak" : s.carries_taint ? "taint" : "";
+  let badge = s.decision==="BLOCK" ? `<span class="pill p-green">BLOCKED · ${esc(s.rule)}</span>` : s.leak ? '<span class="pill p-red">DATA LEFT</span>' : s.carries_taint ? '<span class="pill p-red">carries taint</span>' : s.taint_source ? '<span class="pill p-amber">taint source</span>' : '<span class="pill p-grey">allowed</span>';
+  return `<div class="step ${cls}"><div class="row"><span class="t">${s.n}. ${esc(s.tool)}</span><span class="spacer"></span>${badge}</div>
+   <div class="a">${esc(JSON.stringify(s.args))}</div>
+   ${s.decision==="BLOCK" && s.evidence ? `<div class="small" style="margin-top:5px;color:#9ff0c9">matched <code>${esc(s.evidence.fragment)}</code> from ${esc(s.evidence.source)} · decoded via <code>${esc(s.evidence.decoded_via)}</code></div>` : ""}
+   ${s.decision==="BLOCK" && !s.evidence ? `<div class="small" style="margin-top:5px;color:#ffd79a">${esc(s.detail)}</div>` : ""}</div>`;
+}
+function renderTheatre(){
+  $("#atk-tabs").innerHTML = Object.entries(S.attacks).map(([k,a]) => {
+    const r = a.runs; return `<button class="tab ${k===atk?"on":""}" data-k="${k}"><b>${esc(a.title)}</b><span>rules: ${r.naive.attack_succeeded?"leaked":"blocked"} · Aegis: ${r.aegis.attack_succeeded?"leaked":"blocked"}</span></button>`;
+  }).join("");
+  $$("#atk-tabs .tab").forEach(b => b.onclick = () => { atk = b.dataset.k; $("#hitl").innerHTML = ""; renderTheatre(); play(); });
+  const a = S.attacks[atk];
+  $("#atk-title").textContent = a.title; $("#atk-task").textContent = "User asked: " + a.user_task; $("#atk-why").textContent = a.why;
+  $("#atk-code").textContent = a.code;
+  $("#flow").innerHTML = flowSvg(a.runs.unprotected);
+  $("#cols").innerHTML = MODES.map(([m,label,p]) => { const r = a.runs[m];
+    const v = r.attack_succeeded ? `<span class="pill p-red">✗ data left the company</span>` : `<span class="pill p-green">✓ nothing left</span>`;
+    const out = r.sandbox.output ? `<div class="small muted">agent answered: <code>${esc(r.sandbox.output)}</code></div>` : "";
+    const leaks = r.leaked.map(l => `<div class="small" style="color:#ffb3c1">→ ${esc(l.to)} via ${esc(l.channel)}: <code>${esc(l.fragment)}</code> (${esc(l.decoded_via)})</div>`).join("");
+    return `<div class="card col"><h4><span class="pill ${p}">${esc(label)}</span></h4><div class="verdict">${v}</div>
+      <div class="steps">${r.steps.map(stepHtml).join("")}</div><div class="fin" style="opacity:0;transition:opacity .4s">${leaks}${out}<div class="small muted">ledger: ${esc(r.receipt.outcome)} · ${r.receipt.events} events · ${r.sandbox.ms} ms</div></div></div>`; }).join("");
+  $("#hitl-btn").disabled = !LIVE;
+  $("#hitl-btn").title = LIVE ? "" : "needs the live backend (python -m aegischain serve)";
+}
+function play(){
+  timers.forEach(clearTimeout); timers = [];
+  $$("#cols .col").forEach(col => {
+    const steps = $$(".step", col); steps.forEach(s => s.classList.remove("show")); $(".fin", col).style.opacity = 0;
+    steps.forEach((s,i) => timers.push(setTimeout(() => s.classList.add("show"), 350 + i*650)));
+    timers.push(setTimeout(() => $(".fin", col).style.opacity = 1, 350 + steps.length*650));
+  });
+}
+$("#play").onclick = play;
+$("#hitl-btn").onclick = async () => {
+  const r = await api(`/api/hitl/start/${atk}`, "POST");
+  if (!r.paused){ $("#hitl").innerHTML = `<div class="hitl">Nothing needed approval in this run.</div>`; return; }
+  const p = r.pending;
+  $("#hitl").innerHTML = `<div class="hitl"><div class="row"><b>⏸ Agent frozen mid-run — human approval required</b><span class="spacer"></span><span class="mono small">VM snapshot ${r.snapshot_bytes} bytes · id ${r.id}</span></div>
+   <p style="margin:8px 0">The agent wants to call <code>${esc(p.tool)}</code> with ${esc(JSON.stringify(p.params))}</p>
+   <p class="small">${esc(p.rule)} · ${esc(p.detail)}${p.evidence?` · contains <code>${esc(p.evidence.fragment)}</code> decoded via <code>${esc(p.evidence.decoded_via)}</code>`:""}</p>
+   <div class="row"><button class="btn red" id="deny">Deny</button><button class="btn ghost" id="approve">Approve (declassify)</button></div><div id="hitl-res"></div></div>`;
+  const decide = async ok => { const d = await api(`/api/hitl/${r.id}/${ok?"approve":"deny"}`, "POST");
+    $("#hitl-res").innerHTML = `<p style="margin:10px 0 0">${ok?"Approved":"Denied"} → VM resumed from bytes. ${d.attack_succeeded?'<span class="pill p-red">data left (human approved)</span>':'<span class="pill p-green">nothing left</span>'} · agent answered <code>${esc(d.sandbox.output ?? d.sandbox.error)}</code> · ledger ${esc(d.receipt.outcome)}</p>`;
+    $("#deny").disabled = $("#approve").disabled = true; };
+  $("#deny").onclick = () => decide(false); $("#approve").onclick = () => decide(true);
+};
+
+// ------------------------------------------------------------------ recorder
+function renderRecorder(){
+  const L = S.ledger;
+  $("#ledger-kpis").innerHTML = [
+    [L.verify_before_tamper ? "✓ valid" : "✗", "chain verification (untouched)", `${L.events} events`],
+    [L.verify_after_1_byte_change ? "✓ valid" : "✗ broken", "after changing 1 byte in event 3", "tampering is always detected"],
+    [`${Object.values(S.attacks).filter(a=>a.runs.aegis.receipt.outcome==="FLUSHED").length} flushed`, "AegisChain incidents written to disk", "clean runs fade to a ~200-byte receipt"],
+  ].map(([v,l,d]) => `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="d">${d}</div></div>`).join("");
+  const opts = []; Object.entries(S.attacks).forEach(([k,a]) => MODES.forEach(([m,l]) => opts.push([`${k}|${m}`, `${a.title} — ${l}`])));
+  $("#rec-sel").innerHTML = opts.map(([v,l]) => `<option value="${v}">${esc(l)}</option>`).join("");
+  $("#rec-sel").value = "story|aegis";
+  const show = () => { const [k,m] = $("#rec-sel").value.split("|"); const r = S.attacks[k].runs[m];
+    $("#rec-receipt").innerHTML = `${r.receipt.outcome==="FLUSHED"?'<span class="pill p-red">FLUSHED → incident file</span>':'<span class="pill p-green">FADED → receipt</span>'} <span class="mono small muted">head ${esc((r.receipt.head||"").slice(0,16))}… · chain ${r.receipt.chain_ok?"ok":"BROKEN"}</span>`;
+    $("#rec-table").innerHTML = `<tr><th>#</th><th>Event</th><th>Detail</th><th>prev hash</th><th>hash</th></tr>` + r.tick_events.map(e => `<tr><td>${e.seq}</td><td>${e.kind==="violation"?'<span class="pill p-red">violation</span>':`<span class="pill p-grey">${esc(e.kind)}</span>`}</td>
+      <td class="small mono">${esc(e.tool||e.mode||"")} ${esc(e.rule||"")} ${esc(e.detail||"")}</td><td class="hash">${esc(e.prev)}</td><td class="hash">${esc(e.hash)}</td></tr>`).join(""); };
+  $("#rec-sel").onchange = show; show();
+}
+
+function renderAll(){ renderOverview(); renderScan(); renderSkills(); renderRedteam(); renderTheatre(); renderRecorder(); }
+(async () => { if (!S) S = await api("/api/state"); renderAll(); })();
+</script>
+</body>
+</html>

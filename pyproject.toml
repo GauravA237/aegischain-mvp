@@ -1,0 +1,25 @@
+[project]
+name = "aegischain"
+version = "0.3.0-dev"
+description = "AegisChain MVP - the AI trust layer for agents, MCP tools, skills and plugins"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.7", "pydantic-monty==1.7.0", "mcp>=2.3,<3", "networkx>=3.2", "fastapi>=0.110", "uvicorn>=0.29"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# free baseline checkers + UI verification for the demo. The Cisco MCP scanner pins its own `mcp`, so it
+# lives in an isolated venv:  python3 -m venv .venv-baselines && .venv-baselines/bin/pip install cisco-ai-mcp-scanner
+demo = ["bandit>=1.7", "playwright>=1.40"]
+
+[project.scripts]
+aegischain = "aegischain.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["aegischain*"]
+
+[tool.setuptools.package-data]
+aegischain = ["console/*.html", "lab/skills/**/*", "lab/skill_updates/**/*"]

@@ -1,0 +1,7 @@
+pydantic>=2.7
+pydantic-monty==1.7.0
+mcp>=2.3,<3
+networkx>=3.2
+fastapi>=0.110
+uvicorn>=0.29
+pytest>=8

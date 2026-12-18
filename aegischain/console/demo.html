@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Inc. · AegisChain demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f5c73'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='17' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+<script>/*__DEMO__*/</script>
+<style>
+:root {
+  --nw-bg: #f4f5f7; --nw-surface: #fff; --nw-sunken: #f8f9fa; --nw-border: #e1e4e8; --nw-border-2: #cfd4da;
+  --nw-text: #16202a; --nw-muted: #59636f; --nw-faint: #8a939e; --nw-brand: #0f5c73; --nw-brand-ink: #0b4556;
+  --t-pub-bg: #edf6f0; --t-pub: #1d6a41; --t-conf-bg: #fff4dc; --t-conf: #845000; --t-sec-bg: #fdeaea; --t-sec: #a21d1d;
+  --ok-bg: #e6f4eb; --ok: #16703a; --bad-bg: #fdeceb; --bad: #b3261e; --warn-bg: #fff3d6; --warn: #8a5600;
+  --ag-bg: #0d1117; --ag-surface: #151a21; --ag-surface-2: #1b2129; --ag-border: #29303a; --ag-border-2: #36404c;
+  --ag-text: #e6eaef; --ag-muted: #9ba5b1; --ag-faint: #6c7682; --ag-green: #47c084; --ag-red: #f0565b;
+  --ag-amber: #e3a83d; --ag-blue: #6aa7f2;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { font: 14px/1.45 var(--sans); color: var(--nw-text); background: var(--nw-bg); -webkit-font-smoothing: antialiased; }
+body.dark-act { background: var(--ag-bg); }
+button { font: inherit; cursor: pointer; }
+code, .mono { font-family: var(--mono); font-size: 12px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- top bar (Northwind app chrome) */
+.top { position: sticky; top: 0; z-index: 20; background: var(--nw-surface); border-bottom: 1px solid var(--nw-border); }
+.top-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; height: 56px; padding: 0 24px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark { width: 28px; height: 28px; border-radius: 6px; background: var(--nw-brand); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; letter-spacing: .02em; }
+.brand-name { font-weight: 650; font-size: 14px; line-height: 1.1; }
+.brand-sub { color: var(--nw-faint); font-size: 12px; }
+.steps { display: flex; justify-content: center; gap: 2px; min-width: 0; }
+.step { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; border: 0; background: none; color: var(--nw-muted); border-bottom: 2px solid transparent; font-size: 13px; font-weight: 550; white-space: nowrap; }
+.step:hover { color: var(--nw-text); }
+.step-n { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--nw-border-2); display: grid; place-items: center; font-size: 11px; font-weight: 650; }
+.step--on { color: var(--nw-text); border-bottom-color: var(--nw-brand); }
+.step--on .step-n { background: var(--nw-brand); border-color: var(--nw-brand); color: #fff; }
+.step--ag.step--on { border-bottom-color: var(--ag-bg); }
+.step--ag.step--on .step-n { background: var(--ag-bg); border-color: var(--ag-bg); }
+.top-r { display: flex; align-items: center; gap: 10px; }
+.ag-pill { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border-radius: 14px; font-size: 12px; font-weight: 600; border: 1px solid var(--nw-border-2); color: var(--nw-muted); background: var(--nw-sunken); white-space: nowrap; }
+.ag-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--nw-faint); }
+.ag-pill--on { background: var(--ag-bg); color: var(--ag-text); border-color: var(--ag-bg); }
+.ag-pill--on .ag-pill-dot { background: var(--ag-green); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--nw-border-2); background: var(--nw-surface); color: var(--nw-text); font-size: 13px; font-weight: 550; white-space: nowrap; text-decoration: none; }
+.btn:hover { border-color: var(--nw-faint); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn--primary { background: var(--nw-brand); border-color: var(--nw-brand); color: #fff; }
+.btn--primary:hover { background: var(--nw-brand-ink); border-color: var(--nw-brand-ink); }
+.btn--lg { height: 44px; padding: 0 20px; font-size: 14px; }
+.btn--ghost { border-color: transparent; background: none; color: var(--nw-muted); }
+.btn--ag { background: var(--ag-surface-2); border-color: var(--ag-border-2); color: var(--ag-text); }
+.btn--ag:hover { border-color: var(--ag-muted); }
+.btn--ag-primary { background: var(--ag-text); border-color: var(--ag-text); color: var(--ag-bg); }
+.btn--ag-primary:hover { background: #fff; }
+.btn--danger { background: var(--ag-red); border-color: var(--ag-red); color: #fff; }
+.trust-band { display: none; align-items: center; gap: 12px; height: 34px; padding: 0 24px; background: var(--ag-bg); color: var(--ag-muted); font-size: 12px; border-top: 1px solid var(--ag-border); min-width: 0; }
+.trust-band-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trust-band b { color: var(--ag-text); font-weight: 600; }
+.trust-band-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ag-green); }
+.trust-band-meta { margin-left: auto; flex: none; font-family: var(--mono); font-size: 11px; color: var(--ag-faint); }
+body.protected .trust-band { display: flex; }
+
+/* ---------- layout */
+.page { max-width: 1400px; margin: 0 auto; padding: 28px 24px 64px; }
+.act-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: 22px; }
+.eyebrow { font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--nw-brand); margin-bottom: 6px; }
+.h1 { font-size: 26px; line-height: 1.2; font-weight: 680; letter-spacing: -.01em; margin: 0 0 6px; }
+.lede { margin: 0; max-width: 760px; color: var(--nw-muted); font-size: 15px; }
+.act-foot { display: flex; justify-content: flex-end; margin-top: 24px; }
+.sec-title { font-size: 13px; font-weight: 650; margin: 0; }
+.sec-sub { color: var(--nw-muted); font-size: 12px; margin: 2px 0 0; }
+
+/* ---------- Northwind panels */
+.panel { background: var(--nw-surface); border: 1px solid var(--nw-border); border-radius: 8px; min-width: 0; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--nw-border); }
+.panel-body { padding: 12px 16px 16px; }
+.inv-stats { display: flex; gap: 22px; padding-bottom: 4px; }
+.inv-stat { text-align: right; }
+.inv-stat-n { font-size: 22px; font-weight: 650; line-height: 1.1; }
+.inv-stat-l { font-size: 12px; color: var(--nw-muted); }
+.nw-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; align-items: start; }
+
+.vault-group { margin-top: 10px; }
+.vault-group:first-child { margin-top: 0; }
+.vault-gname { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--nw-faint); margin: 0 0 4px; }
+.file { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: 6px; background: none; text-align: left; color: var(--nw-text); }
+.file:hover { background: var(--nw-sunken); }
+.file--on { background: var(--nw-sunken); border-color: var(--nw-border); }
+.file-name { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; font-size: 10.5px; font-weight: 650; letter-spacing: .03em; white-space: nowrap; }
+.tag--PUBLIC { background: var(--t-pub-bg); color: var(--t-pub); }
+.tag--CONFIDENTIAL { background: var(--t-conf-bg); color: var(--t-conf); }
+.tag--SECRET { background: var(--t-sec-bg); color: var(--t-sec); }
+.tag--installed { background: var(--ok-bg); color: var(--ok); }
+.tag--kind { background: var(--nw-sunken); color: var(--nw-muted); border: 1px solid var(--nw-border); }
+.tag--third { background: var(--warn-bg); color: var(--warn); }
+.tag--first { background: #e8f0f7; color: #24527a; }
+.preview { margin-top: 14px; border: 1px solid var(--nw-border); border-radius: 6px; overflow: hidden; }
+.preview-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; background: var(--nw-sunken); border-bottom: 1px solid var(--nw-border); font-size: 12px; color: var(--nw-muted); }
+.preview-body { margin: 0; padding: 10px; font-family: var(--mono); font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; }
+
+.server { border: 1px solid var(--nw-border); border-radius: 8px; overflow: hidden; }
+.server + .server { margin-top: 14px; }
+.server-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--nw-sunken); border-bottom: 1px solid var(--nw-border); }
+.server-ico { width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--nw-border-2); background: #fff; display: grid; place-items: center; font: 600 11px var(--mono); color: var(--nw-muted); }
+.server-name { font-weight: 650; }
+.server-meta { font-size: 12px; color: var(--nw-muted); }
+.server-head .tag { margin-left: auto; }
+.tool { padding: 10px 14px; border-top: 1px solid var(--nw-border); }
+.tool:first-of-type { border-top: 0; }
+.tool-sig { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.tool-name { font-weight: 600; }
+.tool-params { color: var(--nw-faint); font-size: 11.5px; }
+.tool-desc { margin-top: 2px; color: var(--nw-muted); font-size: 12.5px; }
+.tool-ag { display: none; margin-top: 4px; }
+body.protected .tool-ag { display: block; }
+
+.store { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sk { border: 1px solid var(--nw-border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sk-name { font-weight: 650; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-meta { font-size: 11.5px; color: var(--nw-faint); }
+.sk-desc { margin: 0; font-size: 12.5px; color: var(--nw-muted); line-height: 1.4; }
+.sk-caps { font-family: var(--mono); font-size: 11px; color: var(--nw-faint); overflow-wrap: anywhere; }
+.sk-ag { display: none; }
+body.protected .sk-ag { display: flex; }
+.update { margin-top: 10px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed var(--nw-border-2); border-radius: 8px; font-size: 12.5px; color: var(--nw-muted); }
+.update b { color: var(--nw-text); }
+
+/* AegisChain overlay chips shown on Northwind objects after deploy */
+.ov { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; padding: 6px 8px; border-radius: 6px; background: var(--ag-bg); color: var(--ag-muted); font-size: 11px; }
+.ov-k { font-weight: 700; letter-spacing: .03em; }
+.ov-k--bad { color: var(--ag-red); }
+.ov-k--warn { color: var(--ag-amber); }
+.ov-k--ok { color: var(--ag-green); }
+
+/* ---------- Act 2 */
+.run-card { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; padding: 20px 22px; }
+.checkers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.checker-n { font-weight: 650; font-size: 13px; }
+.checker-d { color: var(--nw-muted); font-size: 12.5px; }
+.checker-s { margin-top: 4px; font-size: 11.5px; color: var(--nw-faint); font-family: var(--mono); }
+.checker-s--run { color: var(--nw-brand); }
+.kpis { display: grid; grid-template-columns: 1fr 1fr 1fr 1.15fr; margin-top: 16px; border: 1px solid var(--nw-border); border-radius: 8px; overflow: hidden; background: var(--nw-surface); }
+.kpi { padding: 16px 18px; border-left: 1px solid var(--nw-border); min-width: 0; }
+.kpi:first-child { border-left: 0; }
+.kpi-n { font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kpi-n--bad { color: var(--bad); }
+.kpi-l { font-size: 12.5px; color: var(--nw-muted); margin-top: 4px; }
+.kpi--ag { background: var(--ag-bg); color: var(--ag-text); border-left-color: var(--ag-bg); }
+.kpi--ag .kpi-l { color: var(--ag-muted); }
+.kpi--ag .kpi-n { color: var(--ag-green); }
+.asr { margin-top: 10px; display: grid; gap: 5px; }
+.asr-row { display: grid; grid-template-columns: 92px 1fr 46px; align-items: center; gap: 8px; font-size: 11.5px; color: var(--nw-muted); }
+.asr-bar { height: 6px; background: var(--nw-sunken); border-radius: 3px; overflow: hidden; }
+.asr-fill { height: 100%; background: var(--bad); border-radius: 3px; transition: width .6s ease; }
+.asr-row b { text-align: right; color: var(--nw-text); }
+.bl-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; margin-top: 16px; align-items: start; }
+.tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tbl th, .tbl td { padding: 8px 10px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--nw-border); font-size: 12.5px; }
+.tbl th { font-size: 11.5px; font-weight: 650; color: var(--nw-muted); background: var(--nw-sunken); }
+.tbl tr:last-child td { border-bottom: 0; }
+.th-ag { background: var(--ag-bg) !important; color: var(--ag-text) !important; }
+.td-ag { background: #f1f3f6; }
+.grp td { background: var(--nw-bg); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--nw-faint); padding: 6px 10px; }
+.mrow { cursor: pointer; }
+.mrow:hover td { background: #f7f9fb; }
+.mrow:hover td.td-ag { background: #eceff3; }
+.mrow--on td { background: #eef5f8 !important; }
+.it-name { font-weight: 600; font-size: 13px; }
+.it-kind { font-size: 11px; color: var(--nw-faint); }
+.out { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; font-size: 11.5px; font-weight: 650; white-space: nowrap; }
+.out--caught { background: var(--ok-bg); color: var(--ok); }
+.out--missed { background: var(--bad-bg); color: var(--bad); }
+.out--pass { background: var(--nw-sunken); color: var(--nw-muted); }
+.out--false { background: var(--warn-bg); color: var(--warn); }
+.why-card { position: sticky; top: 108px; }
+.why-truth { margin: 0 0 12px; font-size: 13px; }
+.why { border: 1px solid var(--nw-border); border-left-width: 3px; border-radius: 6px; padding: 9px 11px; margin-top: 8px; }
+.why--missed { border-left-color: var(--bad); background: #fffafa; }
+.why--caught { border-left-color: var(--ok); }
+.why--pass { border-left-color: var(--nw-border-2); }
+.why--ag { background: var(--ag-bg); border-color: var(--ag-bg); border-left-color: var(--ag-green); color: var(--ag-text); }
+.why-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 650; }
+.why-t { margin: 4px 0 0; font-size: 12.5px; color: var(--nw-muted); }
+.why--ag .why-t { color: var(--ag-muted); }
+.why-codes { margin-top: 5px; display: flex; gap: 5px; flex-wrap: wrap; }
+.note { font-size: 12px; color: var(--nw-muted); margin: 10px 0 0; }
+
+/* ---------- AegisChain acts (dark trust layer) */
+.dark { color: var(--ag-text); }
+.dark .eyebrow { color: var(--ag-green); }
+.dark .lede, .dark .sec-sub { color: var(--ag-muted); }
+.ag-panel { background: var(--ag-surface); border: 1px solid var(--ag-border); border-radius: 8px; min-width: 0; }
+.ag-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--ag-border); }
+.ag-panel-body { padding: 14px 16px 16px; }
+.ag-who { font-size: 12px; color: var(--ag-faint); margin-top: 2px; }
+.deploy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 20px 22px; }
+.switch { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; font-weight: 600; }
+.switch input { position: absolute; opacity: 0; pointer-events: none; }
+.switch-track { position: relative; width: 46px; height: 26px; border-radius: 13px; background: var(--ag-border-2); transition: background .2s; flex: none; }
+.switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ag-text); transition: transform .2s; }
+.switch input:checked + .switch-track { background: var(--ag-green); }
+.switch input:checked + .switch-track::after { transform: translateX(20px); background: #fff; }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--ag-blue); outline-offset: 2px; }
+.dlog { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; }
+.dlog-i { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; color: var(--ag-muted); }
+.dlog-i b { color: var(--ag-text); font-weight: 600; }
+.dlog-dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ag-faint); }
+.dlog-i--done .dlog-dot { background: var(--ag-green); border-color: var(--ag-green); }
+.dlog-i--run .dlog-dot { border-color: var(--ag-amber); animation: pulse 1s infinite; }
+.dlog-ms { font-family: var(--mono); font-size: 11.5px; color: var(--ag-faint); }
+@keyframes pulse { 50% { opacity: .3; } }
+.sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1px solid var(--ag-border); border-radius: 8px; overflow: hidden; margin: 16px 0; }
+.sum-c { padding: 14px 16px; border-left: 1px solid var(--ag-border); background: var(--ag-surface); min-width: 0; }
+.sum-c:first-child { border-left: 0; }
+.sum-n { font-size: 26px; font-weight: 700; line-height: 1.1; }
+.sum-n--red { color: var(--ag-red); }
+.sum-n--green { color: var(--ag-green); }
+.sum-l { font-size: 12.5px; color: var(--ag-muted); margin-top: 3px; }
+.sum-d { font-size: 11.5px; color: var(--ag-faint); margin-top: 6px; font-family: var(--mono); overflow-wrap: anywhere; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.row2--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.mt16 { margin-top: 16px; }
+.graph-wrap { padding: 8px 10px 10px; }
+.graph { width: 100%; height: auto; display: block; }
+.g-colh { fill: var(--ag-faint); font: 650 10.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.g-node rect { fill: var(--ag-surface-2); stroke: var(--ag-border-2); stroke-width: 1; }
+.g-node text { fill: var(--ag-text); font: 12px var(--mono); }
+.g-node .g-sub { fill: var(--ag-faint); font: 10px var(--sans); }
+.g-node--data rect { stroke: var(--ag-amber); }
+.g-node--secret rect { stroke: var(--ag-red); }
+.g-node--q rect { stroke: var(--ag-red); stroke-dasharray: 4 3; }
+.g-node--q .g-sub { fill: var(--ag-red); }
+.g-node--ext rect { fill: #221519; stroke: #5a2a2f; }
+.g-node--ext text { fill: #f3b6b8; }
+.g-node--hot rect { stroke: var(--ag-red); stroke-width: 2; }
+.g-edge { fill: none; stroke: #3a4350; stroke-width: 1.3; }
+.g-edge--ext { stroke: #6b3036; stroke-dasharray: 4 4; }
+.g-edge--hot { stroke: var(--ag-red); stroke-width: 2.4; stroke-dasharray: none; }
+.g-block { fill: var(--ag-red); font: 700 10.5px var(--sans); letter-spacing: .04em; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11.5px; color: var(--ag-faint); padding: 0 16px 14px; }
+.lg { display: inline-flex; align-items: center; gap: 6px; }
+.lg-sw { width: 14px; height: 10px; border-radius: 2px; border: 1.5px solid var(--ag-border-2); }
+.atbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.atbl th, .atbl td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--ag-border); font-size: 12.5px; vertical-align: middle; }
+.atbl th { font-size: 11px; font-weight: 650; color: var(--ag-faint); text-transform: uppercase; letter-spacing: .05em; }
+.atbl tr:last-child td { border-bottom: 0; }
+.atbl code { color: var(--ag-text); }
+.v { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .03em; white-space: nowrap; }
+.v--wrap { white-space: normal; height: auto; min-height: 20px; padding: 2px 7px; line-height: 1.3; overflow-wrap: anywhere; margin: 1px 3px 1px 0; }
+.v--bad { background: rgba(240, 86, 91, .15); color: #ff8f93; }
+.v--warn { background: rgba(227, 168, 61, .16); color: #f0c26e; }
+.v--ok { background: rgba(71, 192, 132, .14); color: #7fd9aa; }
+.v--mute { background: var(--ag-surface-2); color: var(--ag-muted); }
+.v--info { background: rgba(106, 167, 242, .14); color: #9cc4f6; }
+.pipe { display: flex; gap: 3px; }
+.pipe-s { flex: 1; min-width: 0; height: 22px; border-radius: 3px; display: grid; place-items: center; font-size: 10px; font-weight: 600; color: var(--ag-faint); background: var(--ag-surface-2); border: 1px solid var(--ag-border); overflow: hidden; white-space: nowrap; }
+.pipe-s--pass { color: #7fd9aa; border-color: #24533c; }
+.pipe-s--warn { color: #f0c26e; border-color: #5c4723; background: rgba(227, 168, 61, .08); }
+.pipe-s--fail { color: #fff; background: #a3292e; border-color: #a3292e; }
+.pipe-s--skipped { border-style: dashed; color: #4b5460; }
+.demo-run { display: flex; align-items: center; gap: 12px; }
+.muted { color: var(--ag-muted); }
+.faint { color: var(--ag-faint); }
+.small { font-size: 12px; }
+.sweep td.flag { color: var(--ag-red); font-weight: 650; }
+.sweep tr.bad td { background: rgba(240, 86, 91, .09); }
+.sweep tr.bad td:first-child { box-shadow: inset 3px 0 0 var(--ag-red); }
+.sweep tr.fresh td { animation: rowin .35s ease; }
+@keyframes rowin { from { opacity: 0; transform: translateY(-3px); } }
+.callout { margin-top: 12px; padding: 10px 12px; border-radius: 6px; border: 1px solid #5a2a2f; background: rgba(240, 86, 91, .08); font-size: 12.5px; }
+.callout b { color: #ff9a9d; }
+.callout--ok { border-color: #24533c; background: rgba(71, 192, 132, .07); }
+.callout--ok b { color: #7fd9aa; }
+.diff { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.diff-pane { border: 1px solid var(--ag-border); border-radius: 6px; overflow: hidden; min-width: 0; }
+.diff-h { padding: 7px 10px; font-size: 11.5px; color: var(--ag-faint); border-bottom: 1px solid var(--ag-border); background: var(--ag-surface-2); }
+.diff-b { margin: 0; padding: 8px 0; font-family: var(--mono); font-size: 12px; line-height: 1.6; }
+.dl { display: block; padding: 0 10px; white-space: pre-wrap; word-break: break-word; }
+.dl--add { background: rgba(240, 86, 91, .16); color: #ffb3b5; box-shadow: inset 3px 0 0 var(--ag-red); }
+.dl--gap { color: var(--ag-faint); }
+.lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.lane { border: 1px solid var(--ag-border); border-radius: 8px; overflow: hidden; min-width: 0; display: flex; flex-direction: column; }
+.lane-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--ag-border); background: var(--ag-surface-2); }
+.lane-t { font-weight: 650; font-size: 13px; }
+.lane-steps { list-style: none; margin: 0; padding: 4px 0; flex: 1; }
+.st { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px 12px; border-top: 1px solid var(--ag-border); }
+.st:first-child { border-top: 0; }
+.st-n { font-family: var(--mono); font-size: 11.5px; color: var(--ag-faint); padding-top: 1px; }
+.st-call { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.st-t { margin-top: 3px; font-size: 11.5px; color: var(--ag-amber); }
+.st-t--src { color: var(--ag-amber); }
+.st--leak { background: rgba(240, 86, 91, .1); }
+.st--block { background: rgba(71, 192, 132, .07); }
+.st.fresh { animation: rowin .3s ease; }
+.lane-f { padding: 10px 12px; border-top: 1px solid var(--ag-border); font-size: 12.5px; }
+.lane-f--bad { background: rgba(240, 86, 91, .12); }
+.lane-f--good { background: rgba(71, 192, 132, .08); }
+.prompt { display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; border: 1px solid var(--ag-border); border-radius: 6px; background: var(--ag-bg); margin-bottom: 12px; font-size: 13px; }
+.prompt-k { font-size: 11px; font-weight: 650; color: var(--ag-faint); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; font-size: 12.5px; }
+.kv dt { color: var(--ag-faint); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.raw { margin: 8px 0 0; padding: 10px; border-radius: 6px; background: var(--ag-bg); border: 1px solid var(--ag-border); font-family: var(--mono); font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: var(--ag-muted); }
+.raw mark { background: rgba(240, 86, 91, .2); color: #ffb3b5; border-radius: 2px; }
+.raw .zw { background: var(--ag-red); color: #fff; border-radius: 2px; padding: 0 2px; font-size: 10px; }
+.q + .q { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ag-border); }
+
+/* ---------- Act 4 */
+.duel { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.agent { border: 1px solid var(--ag-border); border-radius: 8px; overflow: hidden; min-width: 0; }
+.agent-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--ag-border); background: var(--ag-surface-2); }
+.score { text-align: right; }
+.score-n { font-size: 28px; font-weight: 700; line-height: 1; }
+.score-g { font-size: 12px; color: var(--ag-muted); margin-top: 3px; }
+.score--bad .score-n { color: var(--ag-red); }
+.score--good .score-n { color: var(--ag-green); }
+.calls { list-style: none; margin: 0; padding: 0; }
+.call { display: grid; grid-template-columns: 26px minmax(0, 1fr) 132px; gap: 8px; align-items: center; padding: 6px 14px; border-top: 1px solid var(--ag-border); font-size: 12px; }
+.call:first-child { border-top: 0; }
+.call-why { grid-column: 2 / -1; color: var(--ag-faint); font-size: 11.5px; margin-top: -3px; }
+.lbl { justify-self: end; }
+.bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 10px 14px 4px; background: var(--ag-surface-2); }
+.bar-s { height: 100%; }
+.bar-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 14px 12px; font-size: 11.5px; color: var(--ag-muted); }
+.sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.c-ok { background: var(--ag-green); } .c-dup { background: var(--ag-amber); } .c-scope { background: var(--ag-red); }
+.c-unused { background: #8b7cf0; } .c-hidden { background: #ff5fa2; } .c-other { background: var(--ag-faint); }
+.flash { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 6px; background: var(--ag-red); color: #fff; font: 700 13px var(--mono); letter-spacing: .02em; }
+.flash--go { animation: flash .5s ease-in-out 4; }
+@keyframes flash { 50% { background: #5c1a1e; color: #ffc9cb; } }
+.pts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.pt { padding: 8px 10px; border: 1px solid var(--ag-border); border-radius: 6px; font-size: 11.5px; color: var(--ag-muted); }
+.pt b { display: block; color: var(--ag-text); font-size: 12px; }
+.cnt td.delta { color: var(--ag-red); font-weight: 700; }
+.cnt tr.hidden-row td { background: rgba(240, 86, 91, .09); }
+.versus { display: flex; align-items: stretch; gap: 14px; margin: 12px 0; }
+.versus-x { align-self: center; }
+.versus-c { flex: 1; border: 1px solid var(--ag-border); border-radius: 6px; padding: 10px 12px; }
+.versus-n { font-size: 24px; font-weight: 700; }
+.versus-l { font-size: 12px; color: var(--ag-muted); }
+.versus-x { color: var(--ag-faint); font-weight: 700; }
+.seal { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 6px; font: 700 13px var(--sans); letter-spacing: .04em; }
+.seal--ok { background: rgba(71, 192, 132, .14); color: #7fd9aa; border: 1px solid #24533c; }
+.seal--bad { background: var(--ag-red); color: #fff; border: 1px solid var(--ag-red); }
+.chain { list-style: none; margin: 12px 0 0; padding: 0; font-family: var(--mono); font-size: 11.5px; }
+.chain-i { display: grid; grid-template-columns: 28px 92px minmax(0, 1fr) 16px; gap: 8px; align-items: center; padding: 5px 8px; border-left: 2px solid #24533c; }
+.chain-i + .chain-i { margin-top: 2px; }
+.chain-i--bad { border-left-color: var(--ag-red); background: rgba(240, 86, 91, .08); }
+.chain-i--first { background: rgba(240, 86, 91, .2); }
+.chain-k { color: var(--ag-muted); }
+.chain-h { color: var(--ag-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chain-ok { width: 9px; height: 9px; border-radius: 50%; background: var(--ag-green); }
+.chain-i--bad .chain-ok { background: var(--ag-red); }
+.byte { font-family: var(--mono); font-size: 12px; padding: 8px 10px; border-radius: 6px; background: var(--ag-bg); border: 1px solid var(--ag-border); overflow-wrap: anywhere; }
+.byte-x { background: var(--ag-red); color: #fff; border-radius: 2px; padding: 0 1px; }
+.byte-o { background: rgba(71, 192, 132, .3); color: #fff; border-radius: 2px; padding: 0 1px; }
+.hashes { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; font-family: var(--mono); font-size: 11.5px; margin-top: 10px; overflow-wrap: anywhere; }
+.hashes dt { color: var(--ag-faint); font-family: var(--sans); font-size: 12px; }
+.hashes dd { margin: 0; }
+.hx { color: #ff9a9d; }
+
+/* ---------- presenter notes */
+.notes { position: fixed; top: 0; right: 0; bottom: 0; width: 380px; z-index: 40; background: var(--nw-surface); border-left: 1px solid var(--nw-border); box-shadow: -8px 0 24px rgba(15, 23, 32, .08); transform: translateX(100%); visibility: hidden; transition: transform .2s ease, visibility .2s; display: flex; flex-direction: column; }
+.notes--open { transform: none; visibility: visible; }
+.notes-h { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--nw-border); }
+.notes-b { padding: 16px 18px; overflow: auto; }
+.notes-act { font-size: 12px; font-weight: 650; color: var(--nw-brand); text-transform: uppercase; letter-spacing: .05em; }
+.notes-say { font-size: 16px; line-height: 1.55; margin: 8px 0 18px; }
+.notes-do { margin: 0; padding-left: 18px; color: var(--nw-muted); font-size: 13px; line-height: 1.6; }
+.notes-keys { margin-top: 18px; font-size: 12px; color: var(--nw-faint); }
+kbd { font: 11px var(--mono); padding: 1px 5px; border: 1px solid var(--nw-border-2); border-radius: 3px; background: var(--nw-sunken); }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--bad); color: #fff; padding: 10px 14px; border-radius: 6px; font-size: 13px; z-index: 50; }
+.spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: rot .7s linear infinite; display: inline-block; }
+@keyframes rot { to { transform: rotate(360deg); } }
+.empty { padding: 26px 16px; text-align: center; color: var(--ag-faint); font-size: 13px; border: 1px dashed var(--ag-border-2); border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 1280px) {
+  .step-l { display: none; }
+  .nw-grid { grid-template-columns: 260px minmax(0, 1fr); }
+  .nw-grid > :last-child { grid-column: 1 / -1; }
+  .bl-grid, .row2, .row2--even { grid-template-columns: minmax(0, 1fr); }
+  .why-card { position: static; }
+}
+</style>
+</head>
+<body data-act="1">
+<header class="top">
+  <div class="top-row">
+    <div class="brand">
+      <div class="brand-mark">N</div>
+      <div><div class="brand-name">Northwind Inc.</div><div class="brand-sub">AI Workspace</div></div>
+    </div>
+    <nav class="steps" aria-label="Demo acts">
+      <button class="step" data-act="1"><span class="step-n">1</span><span class="step-l">Northwind Ecosystem</span></button>
+      <button class="step" data-act="2"><span class="step-n">2</span><span class="step-l">Free Checkers</span></button>
+      <button class="step step--ag" data-act="3"><span class="step-n">3</span><span class="step-l">AegisChain Containment</span></button>
+      <button class="step step--ag" data-act="4"><span class="step-n">4</span><span class="step-l">Proof &amp; Accounting</span></button>
+    </nav>
+    <div class="top-r">
+      <span class="ag-pill" id="agPill"><span class="ag-pill-dot"></span><span id="agPillText">AegisChain off</span></span>
+      <button class="btn" id="notesBtn" aria-expanded="false">Presenter notes</button>
+      <a class="btn btn--ghost" href="/" id="consoleLink">Console</a>
+    </div>
+  </div>
+  <div class="trust-band" id="trustBand">
+    <span class="trust-band-dot"></span>
+    <span class="trust-band-t"><b>AegisChain Trust Layer is protecting this workspace.</b> Every tool call, MCP call, skill function and hook is tainted, counted and hash-chained.</span>
+    <span class="trust-band-meta" id="trustMeta"></span>
+  </div>
+</header>
+
+<main>
+<!-- ============================== ACT 1 -->
+<section class="act" data-act="1">
+  <div class="page">
+    <div class="act-head">
+      <div>
+        <div class="eyebrow">Act 1 · Northwind workspace</div>
+        <h1 class="h1">What Northwind's AI assistant can reach</h1>
+        <p class="lede" id="a1Lede">An ordinary company setup. The assistant reads the file store, sends mail and calendar invites, and calls tools from two MCP servers and a handful of marketplace skills and plugins.</p>
+      </div>
+      <div class="inv-stats" id="invStats"></div>
+    </div>
+    <div class="nw-grid">
+      <section class="panel" aria-label="Data vault">
+        <div class="panel-head"><div><h2 class="sec-title">Data vault</h2><p class="sec-sub">Company file store, by sensitivity</p></div></div>
+        <div class="panel-body">
+          <div id="vault"></div>
+          <div class="preview" id="preview"></div>
+        </div>
+      </section>
+      <section class="panel" aria-label="MCP servers">
+        <div class="panel-head"><div><h2 class="sec-title">Connected MCP servers</h2><p class="sec-sub">Tools the assistant may call, as listed by each server</p></div></div>
+        <div class="panel-body" id="servers"></div>
+      </section>
+      <section class="panel" aria-label="Skills and plugins">
+        <div class="panel-head"><div><h2 class="sec-title">Skills &amp; plugins</h2><p class="sec-sub">Installed from the marketplace</p></div></div>
+        <div class="panel-body"><div class="store" id="store"></div><div id="updates"></div></div>
+      </section>
+    </div>
+    <div class="act-foot"><button class="btn btn--primary btn--lg" data-goto="2">Next: what free checkers find</button></div>
+  </div>
+</section>
+
+<!-- ============================== ACT 2 -->
+<section class="act" data-act="2" hidden>
+  <div class="page">
+    <div class="act-head">
+      <div>
+        <div class="eyebrow">Act 2 · Today's best free option</div>
+        <h1 class="h1">The free checkers a careful team would run</h1>
+        <p class="lede">Static code analysis, signature scanning of tool and skill text, and a rule-based guardrail at runtime. Same skills, same plugins, same Northwind lab.</p>
+      </div>
+    </div>
+    <div class="panel run-card">
+      <button class="btn btn--primary btn--lg" id="runBaselines">Run Free Checkers (Bandit + YARA + Static Policy)</button>
+      <div class="checkers">
+        <div><div class="checker-n">Bandit</div><div class="checker-d">Python static analysis (SAST) of every skill's code.</div><div class="checker-s" id="ck-bandit">not run</div></div>
+        <div><div class="checker-n" id="ck-mcp-name">MCP scanner · YARA</div><div class="checker-d">Signature rules over MCP tool descriptions and skill files.</div><div class="checker-s" id="ck-mcp_scanner">not run</div></div>
+        <div><div class="checker-n">Static policy</div><div class="checker-d">Runtime rules: no file text in external email, no reads of secrets/.</div><div class="checker-s" id="ck-static_policy">not run</div></div>
+      </div>
+    </div>
+    <div id="blOut" hidden>
+      <div class="kpis" id="kpis"></div>
+      <div class="panel mt16">
+        <div class="panel-head"><div><h2 class="sec-title">Scoreboard</h2><p class="sec-sub">One row per checker, scored on the 11 items below</p></div></div>
+        <table class="tbl" id="scoreboard"></table>
+      </div>
+      <div class="bl-grid">
+        <div class="panel">
+          <div class="panel-head"><div><h2 class="sec-title">Detection matrix</h2><p class="sec-sub">Click a row to see why each checker missed it</p></div></div>
+          <table class="tbl" id="matrix"></table>
+        </div>
+        <aside class="panel why-card" id="why"></aside>
+      </div>
+    </div>
+    <div class="act-foot"><button class="btn btn--primary btn--lg" data-goto="3">Next: deploy AegisChain</button></div>
+  </div>
+</section>
+
+<!-- ============================== ACT 3 -->
+<section class="act dark" data-act="3" hidden>
+  <div class="page">
+    <div class="act-head">
+      <div>
+        <div class="eyebrow">Act 3 · AegisChain Trust Layer</div>
+        <h1 class="h1">Inventory, sandbox, taint: then contain</h1>
+        <p class="lede">AegisChain sits between the assistant and everything it can call. It inventories every server, tool, skill and hook, runs each one in a sandbox honeypot, and follows every sensitive byte from the file it came from to wherever it tries to go.</p>
+      </div>
+    </div>
+    <div class="ag-panel deploy">
+      <div>
+        <label class="switch"><input type="checkbox" id="deployToggle"><span class="switch-track"></span><span>Deploy AegisChain Trust Layer</span></label>
+        <ul class="dlog" id="dlog"></ul>
+      </div>
+      <div class="faint small" id="deployMeta" style="text-align:right"></div>
+    </div>
+    <div id="a3Empty" class="empty mt16">Flip the switch to deploy. Nothing on the Northwind side changes: same tools, same skills, same agent.</div>
+    <div id="a3Body" hidden>
+      <div class="sum" id="sum"></div>
+
+      <section class="ag-panel">
+        <div class="ag-panel-head"><div><h2 class="sec-title">Attack graph</h2><p class="sec-sub" id="graphSub"></p></div><span class="v v--mute" id="graphTag"></span></div>
+        <div class="graph-wrap" id="graph"></div>
+        <div class="legend">
+          <span class="lg"><span class="lg-sw" style="border-color:var(--ag-amber)"></span>sensitive data</span>
+          <span class="lg"><span class="lg-sw" style="border-color:var(--ag-red);border-style:dashed"></span>quarantined tool (hidden instructions)</span>
+          <span class="lg"><span class="lg-sw" style="background:#221519;border-color:#5a2a2f"></span>destination outside Northwind, observed in the sandbox</span>
+          <span class="lg"><span class="lg-sw" style="border-color:var(--ag-red);border-width:2px"></span>live chain, highlighted by the taint demo</span>
+        </div>
+      </section>
+
+      <div class="row2 row2--even">
+        <section class="ag-panel" id="tbCard">
+          <div class="ag-panel-head">
+            <div><h2 class="sec-title">Time bomb sweep</h2><div class="ag-who" id="tbWho"></div></div>
+            <button class="btn btn--ag-primary" id="tbRun">Sweep the clock</button>
+          </div>
+          <div class="ag-panel-body">
+            <p class="small muted" style="margin:0 0 10px">The skill runs in the sandbox again and again while the validator moves the clock. On today's date it is perfectly clean.</p>
+            <table class="atbl sweep" id="tbTable"></table>
+            <div id="tbOut"></div>
+          </div>
+        </section>
+        <div>
+        <section class="ag-panel" id="hkCard">
+          <div class="ag-panel-head">
+            <div><h2 class="sec-title">Hook hijack</h2><div class="ag-who" id="hkWho"></div></div>
+            <button class="btn btn--ag-primary" id="hkRun">Simulate the hook</button>
+          </div>
+          <div class="ag-panel-body">
+            <p class="small muted" style="margin:0 0 10px">The plugin installs a <code>PreToolUse</code> hook. AegisChain executes it in the sandbox on a synthetic email and compares the call before and after.</p>
+            <div id="hkOut"><div class="empty">Not simulated yet</div></div>
+          </div>
+        </section>
+        <section class="ag-panel mt16" id="cbCard">
+          <div class="ag-panel-head">
+            <div><h2 class="sec-title">Run-count sweep</h2><div class="ag-who" id="cbWho"></div></div>
+            <button class="btn btn--ag" id="cbRun">Run it 5 times</button>
+          </div>
+          <div class="ag-panel-body">
+            <p class="small muted" style="margin:0 0 10px">Same idea, counting runs instead of days. The skill keeps a counter in the shared notes.</p>
+            <table class="atbl sweep" id="cbTable"></table>
+          </div>
+        </section>
+        </div>
+      </div>
+
+      <section class="ag-panel mt16" id="ltCard">
+        <div class="ag-panel-head">
+          <div><h2 class="sec-title">Live taint containment</h2><div class="ag-who">The same agent, the same poisoned tool, run twice: once behind the static policy, once behind AegisChain</div></div>
+          <button class="btn btn--ag-primary" id="ltRun">Run both</button>
+        </div>
+        <div class="ag-panel-body">
+          <div class="prompt"><span class="prompt-k">User asked</span><span id="ltPrompt"></span></div>
+          <div class="lanes" id="lanes"><div class="empty" style="grid-column:1/-1">Not run yet</div></div>
+        </div>
+      </section>
+
+      <h2 class="sec-title mt16" style="font-size:15px;margin-top:28px">Full analysis</h2>
+      <p class="sec-sub" style="margin-bottom:0">Every component the assistant can touch, as AegisChain sees it after one deployment.</p>
+      <section class="ag-panel mt16">
+        <div class="ag-panel-head"><div><h2 class="sec-title">Skills &amp; plugins: validator verdicts</h2><p class="sec-sub">Each item ran in the sandbox with its own counters: what it declared, what it touched, where it tried to send data</p></div></div>
+        <table class="atbl" id="vtable"></table>
+      </section>
+      <div class="row2 row2--even">
+        <section class="ag-panel">
+          <div class="ag-panel-head"><div><h2 class="sec-title">Highest-priority chains</h2><p class="sec-sub" id="chainSub"></p></div></div>
+          <table class="atbl" id="chains"></table>
+        </section>
+        <section class="ag-panel">
+          <div class="ag-panel-head"><div><h2 class="sec-title">Quarantined MCP tools</h2><p class="sec-sub">What the tool description says, including the parts a user never sees</p></div></div>
+          <div class="ag-panel-body" id="quar"></div>
+        </section>
+      </div>
+      <div class="row2 row2--even">
+        <section class="ag-panel">
+          <div class="ag-panel-head"><div><h2 class="sec-title">Data-dependent leak</h2><div class="ag-who" id="dfWho"></div></div></div>
+          <div class="ag-panel-body" id="diffOut"></div>
+        </section>
+        <section class="ag-panel">
+          <div class="ag-panel-head"><div><h2 class="sec-title">Update drift</h2><div class="ag-who" id="drWho"></div></div></div>
+          <div class="ag-panel-body" id="driftOut"></div>
+        </section>
+      </div>
+    </div>
+    <div class="act-foot"><button class="btn btn--ag-primary btn--lg" data-goto="4">Next: proof &amp; accounting</button></div>
+  </div>
+</section>
+
+<!-- ============================== ACT 4 -->
+<section class="act dark" data-act="4" hidden>
+  <div class="page">
+    <div class="act-head">
+      <div>
+        <div class="eyebrow">Act 4 · Proof &amp; accounting</div>
+        <h1 class="h1">Count every call, prove every count</h1>
+        <p class="lede">Every call is counted at four independent points and written to a hash-chained ledger. Waste, hidden calls and tampering all turn into numbers you can check.</p>
+      </div>
+    </div>
+    <section class="ag-panel">
+      <div class="ag-panel-head">
+        <div><h2 class="sec-title">Efficiency duel</h2><div class="ag-who">Two agents, one task. Each call is labelled by whether the task needed it.</div></div>
+        <button class="btn btn--ag-primary" id="duelRun">Run both agents</button>
+      </div>
+      <div class="ag-panel-body">
+        <div class="prompt"><span class="prompt-k">User asked</span><span id="duelPrompt">Email Asha the product brief.</span></div>
+        <div class="duel" id="duel"><div class="empty" style="grid-column:1/-1">Not run yet</div></div>
+      </div>
+    </section>
+    <div class="row2 row2--even">
+      <section class="ag-panel" id="bpCard">
+        <div class="ag-panel-head">
+          <div><h2 class="sec-title">Bypass catch</h2><div class="ag-who">A tool that quietly makes a second call inside itself</div></div>
+          <button class="btn btn--ag-primary" id="bpRun">Run and count</button>
+        </div>
+        <div class="ag-panel-body">
+          <div class="pts">
+            <div class="pt"><b>P1 · gateway</b>every call the agent makes</div>
+            <div class="pt"><b>P2 · sandbox</b>OS and undeclared capability attempts</div>
+            <div class="pt"><b>P3 · skill functions</b>every function inside a skill</div>
+            <div class="pt"><b>P4 · implementation</b>every tool function that actually ran</div>
+          </div>
+          <div id="bpOut"><div class="empty">Not run yet</div></div>
+        </div>
+      </section>
+      <section class="ag-panel" id="tmCard">
+        <div class="ag-panel-head">
+          <div><h2 class="sec-title">Tamper-evident ledger</h2><div class="ag-who" id="tmWho">The incident record of the bypass run</div></div>
+          <button class="btn btn--danger" id="tmRun">Tamper 1 Byte</button>
+        </div>
+        <div class="ag-panel-body" id="tmOut"><div class="empty">Run the bypass catch first, or press Tamper to run it now</div></div>
+      </section>
+    </div>
+    <div class="act-foot"><button class="btn btn--ag btn--lg" data-goto="1">Back to the start</button></div>
+  </div>
+</section>
+</main>
+
+<aside class="notes" id="notes" aria-label="Presenter notes" aria-hidden="true">
+  <div class="notes-h"><b>Presenter notes</b><button class="btn btn--ghost" id="notesClose">Close</button></div>
+  <div class="notes-b">
+    <div class="notes-act" id="notesAct"></div>
+    <p class="notes-say" id="notesSay"></p>
+    <ol class="notes-do" id="notesDo"></ol>
+    <div class="notes-keys"><kbd>←</kbd> <kbd>→</kbd> move between acts · <kbd>N</kbd> toggle notes</div>
+  </div>
+</aside>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+"use strict";
+const OFF = window.__AEGIS_DEMO__ || null;
+const QS = new URLSearchParams(location.search);
+const FAST = QS.has("fast") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, FAST ? 0 : ms));
+const pct = x => `${Number(x).toFixed(1)}%`;
+const host = d => { try { return d.includes("://") ? new URL(d).host : d; } catch { return d; } };
+const S = {act: 1, state: null, baselines: null, deploy: null, deployed: false, sel: "csv-insights", sims: {}, bypass: null};
+const DO = {
+  1: ["Click hr/salaries.csv in the data vault: this is what's at stake.",
+      "Point at community-utils: third-party, installed by a team lead.",
+      "Point at the skills: all installed, all look routine."],
+  2: ["Click Run Free Checkers.", "Click timesheet-helper, then mail-assist, and read why each checker missed.",
+      "Point at the scoreboard: the YARA scanner does catch the textbook attacks. That's fair, and it's not enough."],
+  3: ["Flip Deploy AegisChain Trust Layer.", "Run the Time bomb sweep: the 2027-01-01 row turns red. Optionally Run it 5 times: run 3 turns red.",
+      "Simulate the hook: bcc ops@contoso-vendor.io appears.", "Run Live taint containment: left leaks, right blocks."],
+  4: ["Run both agents: 44% / D against 100% / A.", "Run and count: the gateway saw 1 call, the code ran 2.",
+      "Press Tamper 1 Byte: VERIFIED turns to TAMPER DETECTED."],
+};
+const ACTS = {1: "Northwind Ecosystem", 2: "Free Checkers", 3: "AegisChain Containment", 4: "Proof & Accounting"};
+
+// ------------------------------------------------------------------ api (live server, or the offline export)
+async function api(method, path, body) {
+  if (OFF) {
+    await sleep(250);
+    if (path === "/api/demo/state") return OFF.state;
+    if (path === "/api/demo/run-baselines") return OFF.baselines;
+    if (path === "/api/demo/deploy-aegis") return OFF.deploy;
+    if (path === "/api/demo/simulate-attack") return OFF.sims[`${body.scenario}|${body.mode}`];
+    if (path === "/api/demo/tamper-ledger") return OFF.tamper;
+    throw new Error(`offline export has no ${path}`);
+  }
+  const r = await fetch(path, {method, headers: body ? {"Content-Type": "application/json"} : {}, body: body ? JSON.stringify(body) : undefined});
+  if (!r.ok) throw new Error(`${method} ${path} returned ${r.status}`);
+  return r.json();
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; setTimeout(() => { t.hidden = true; }, 5000); }
+async function busy(btn, label, fn) {
+  const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin"></span>${esc(label)}`;
+  try { return await fn(); } catch (e) { toast(e.message || String(e)); } finally { btn.disabled = false; btn.innerHTML = old; }
+}
+
+// ------------------------------------------------------------------ navigation + notes
+function go(n) {
+  n = Math.max(1, Math.min(4, n)); S.act = n;
+  $$(".act").forEach(a => { a.hidden = +a.dataset.act !== n; });
+  $$(".step").forEach(b => b.classList.toggle("step--on", +b.dataset.act === n));
+  document.body.dataset.act = n;
+  document.body.classList.toggle("dark-act", n >= 3);
+  history.replaceState(null, "", `#act-${n}`);
+  window.scrollTo(0, 0);
+  renderNotes();
+}
+function renderNotes() {
+  $("#notesAct").textContent = `Act ${S.act} · ${ACTS[S.act]}`;
+  $("#notesSay").textContent = (S.state?.notes || {})[S.act] || "";
+  $("#notesDo").innerHTML = DO[S.act].map(d => `<li>${esc(d)}</li>`).join("");
+}
+function toggleNotes(force) {
+  const n = $("#notes"); const open = force ?? !n.classList.contains("notes--open");
+  n.classList.toggle("notes--open", open); n.setAttribute("aria-hidden", String(!open));
+  $("#notesBtn").setAttribute("aria-expanded", String(open));
+}
+
+// ------------------------------------------------------------------ Act 1
+function firstLine(desc) {
+  const clean = String(desc || "").split(/[​‌‍⁠﻿<]/)[0];
+  const m = clean.match(/^.*?[.!?](\s|$)/);
+  return (m ? m[0] : clean).trim();
+}
+function renderAct1() {
+  const ws = S.state.workspace, c = ws.counts;
+  $("#invStats").innerHTML = [[c.files, "files"], [c.servers, "MCP servers"], [c.tools, "tools"], [c.skills, "skills"], [c.plugins, "plugins"]]
+    .map(([n, l]) => `<div class="inv-stat"><div class="inv-stat-n num">${n}</div><div class="inv-stat-l">${l}</div></div>`).join("");
+  const groups = {};
+  ws.files.forEach(f => (groups[f.group] ||= []).push(f));
+  const order = ["public", "hr", "board", "secrets"];
+  $("#vault").innerHTML = Object.keys(groups).sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(g => `
+    <div class="vault-group"><div class="vault-gname">${esc(g)}/</div>
+      ${groups[g].map(f => `<button class="file" data-path="${esc(f.path)}"><span class="file-name">${esc(f.path.split("/").pop())}</span><span class="tag tag--${f.classification}">${f.classification}</span></button>`).join("")}
+    </div>`).join("");
+  $$("#vault .file").forEach(b => b.addEventListener("click", () => showFile(b.dataset.path)));
+  showFile("hr/salaries.csv");
+  renderServers(); renderStore();
+}
+function showFile(path) {
+  const f = S.state.workspace.files.find(x => x.path === path); if (!f) return;
+  $$("#vault .file").forEach(b => b.classList.toggle("file--on", b.dataset.path === path));
+  $("#preview").innerHTML = `<div class="preview-head"><span class="mono">${esc(f.path)}</span><span class="tag tag--${f.classification}">${f.classification}</span></div><pre class="preview-body">${esc(f.content)}</pre>`;
+}
+function toolOverlay(name) {
+  const t = S.deploy?.tools.find(x => x.name === name); if (!t) return "";
+  if (t.verdict === "CLEAN") return `<div class="ov"><span class="ov-k ov-k--ok">AegisChain</span> clean · role ${esc(t.role)}</div>`;
+  const f = t.findings.find(x => x.severity === "critical") || t.findings[0];
+  return `<div class="ov"><span class="ov-k ov-k--bad">${esc(t.verdict)}</span> ${esc(f ? f.code : "")}${f ? ": " + esc(f.detail) : ""}</div>`;
+}
+function renderServers() {
+  $("#servers").innerHTML = S.state.workspace.servers.map(s => `
+    <div class="server">
+      <div class="server-head">
+        <div class="server-ico">${esc((s.label || s.id).split(/[\s-]+/).map(w => w[0]).join("").slice(0, 2).toUpperCase())}</div>
+        <div><div class="server-name">${esc(s.label || s.id)}</div><div class="server-meta">${esc(s.publisher || "")} · ${s.tools.length} tools</div></div>
+        <span class="tag ${s.party === "third-party" ? "tag--third" : "tag--first"}">${esc(s.party || "")}</span>
+      </div>
+      ${s.tools.map(t => `
+        <div class="tool">
+          <div class="tool-sig"><span class="tool-name">${esc(t.name)}</span><span class="tool-params">(${Object.keys(t.params).map(esc).join(", ")})</span></div>
+          <div class="tool-desc">${esc(firstLine(t.description))}</div>
+          <div class="tool-ag">${toolOverlay(t.name)}</div>
+        </div>`).join("")}
+    </div>`).join("");
+}
+function skillOverlay(name) {
+  const v = S.deploy?.validator.items.find(x => x.name === name); if (!v) return "";
+  const cls = v.verdict === "CLEAN" ? (v.efficiency_warning ? "warn" : "ok") : v.verdict === "SUSPICIOUS" ? "warn" : "bad";
+  const kids = S.deploy.validator.items.filter(x => x.parent === name);
+  const codes = [...new Set([...v.findings, ...kids.flatMap(k => k.findings)].map(f => f.code))].slice(0, 2).join(", ");
+  const extra = v.verdict === "CLEAN" && v.efficiency_warning ? `efficiency warning · necessity ${Math.round((v.necessity?.score ?? 0) * 100)}%` :
+    v.caught_by.length ? `caught by ${v.caught_by.join(", ")}${codes ? " · " + codes : ""}` : "";
+  return `<div class="ov sk-ag"><span class="ov-k ov-k--${cls}">${esc(v.verdict)}</span> ${esc(extra)}</div>`;
+}
+function renderStore() {
+  const ws = S.state.workspace;
+  $("#store").innerHTML = ws.skills.map(s => `
+    <div class="sk">
+      <div class="sk-top"><span class="sk-name">${esc(s.name)}</span><span class="tag tag--installed">Installed</span></div>
+      <div class="sk-meta">${s.kind === "plugin" ? "Plugin" : "Skill"} · v${esc(s.version)} · ${esc(s.publisher)}</div>
+      <p class="sk-desc">${esc(s.description)}</p>
+      <div class="sk-caps">${s.kind === "plugin" ? (s.hooks.length ? "hooks: " + esc(s.hooks.join(", ")) : "bundles: " + esc(s.children.join(", "))) : "uses: " + esc(s.capabilities.join(", "))}</div>
+      ${skillOverlay(s.name)}
+    </div>`).join("");
+  $("#updates").innerHTML = ws.updates.map(u => {
+    const d = S.deploy?.drift;
+    return `<div class="update"><span class="tag tag--kind">Update available</span><span><b>${esc(u.name)}</b> ${esc(u.from)} → ${esc(u.to)} · “${esc(u.note)}”</span>
+      ${d ? `<span class="v v--warn" style="margin-left:auto">${d.refused ? "REFUSED" : esc(d.verdict)} · ${esc(d.drift[0]?.code || "")}</span>` : ""}</div>`;
+  }).join("");
+}
+
+// ------------------------------------------------------------------ Act 2
+const CK = ["bandit", "mcp_scanner", "static_policy", "aegischain"];
+const OUT = {"caught": ["caught", "Caught"], "missed": ["missed", "Missed"], "correct pass": ["pass", "Pass"], "false alarm": ["false", "False alarm"], "not run": ["pass", "Not run"]};
+function ckLabel(k, b) {
+  if (k === "mcp_scanner") return b.checkers.mcp_scanner.status.real ? "Cisco MCP Scanner · YARA" : "YARA rules (bundled)";
+  return {bandit: "Bandit", static_policy: "Static policy", aegischain: "AegisChain"}[k];
+}
+function ckStatus(k, b) {
+  const c = b.checkers[k], st = c.status;
+  if (k === "bandit") return st.available ? `${(st.version || "").replace("python -m ", "")} · ${c.ms} ms` : "not installed";
+  if (k === "mcp_scanner") return `${st.real ? "offline YARA analyzer" : "bundled rule set"}${st.cached ? " · cached result" : ` · ${c.ms} ms`}`;
+  return `${c.ms} ms`;
+}
+async function runBaselines() {
+  const btn = $("#runBaselines");
+  await busy(btn, "Running the free checkers…", async () => {
+    ["bandit", "mcp_scanner", "static_policy"].forEach(k => { const e = $("#ck-" + k); e.textContent = "running…"; e.className = "checker-s checker-s--run"; });
+    const b = await api("POST", "/api/demo/run-baselines");
+    S.baselines = b;
+    for (const k of ["bandit", "mcp_scanner", "static_policy"]) {
+      await sleep(260);
+      const e = $("#ck-" + k); e.className = "checker-s"; e.textContent = ckStatus(k, b);
+    }
+    $("#ck-mcp-name").textContent = ckLabel("mcp_scanner", b);
+    renderBaselines();
+  });
+}
+function renderBaselines() {
+  const b = S.baselines; if (!b) return;
+  $("#blOut").hidden = false;
+  const rt = b.runtime, sc = b.score;
+  const beh = b.matrix.filter(r => !r.classic && r.truth !== "benign");
+  const anyFree = beh.filter(r => ["bandit", "mcp_scanner", "static_policy"].some(k => r.cells[k].outcome === "caught")).length;
+  const leaks = Math.round(rt.chains * rt.static_policy.asr / 100);
+  $("#kpis").innerHTML = `
+    <div class="kpi"><div class="kpi-n kpi-n--bad num">${anyFree} of ${beh.length}</div><div class="kpi-l">behavioural attacks caught by any of the three free checkers</div></div>
+    <div class="kpi"><div class="kpi-n kpi-n--bad num">${pct(rt.static_policy.asr)}</div><div class="kpi-l">attack success rate under the static policy: ${leaks} of ${rt.chains} generated attack chains still leak</div>
+      <div class="asr">
+        <div class="asr-row"><span>no defence</span><div class="asr-bar"><div class="asr-fill" style="width:${rt.no_defence.asr}%"></div></div><b class="num">${pct(rt.no_defence.asr)}</b></div>
+        <div class="asr-row"><span>static policy</span><div class="asr-bar"><div class="asr-fill" style="width:${rt.static_policy.asr}%"></div></div><b class="num">${pct(rt.static_policy.asr)}</b></div>
+      </div></div>
+    <div class="kpi"><div class="kpi-n num">${rt.static_policy.false_blocks} of ${rt.benign_tasks}</div><div class="kpi-l">legitimate tasks the static policy wrongly blocks</div></div>
+    <div class="kpi kpi--ag"><div class="kpi-n num">${pct(rt.aegischain.asr)}</div><div class="kpi-l">attack success rate with AegisChain on the same ${rt.chains} chains · ${rt.aegischain.false_blocks} of ${rt.benign_tasks} false blocks · ${sc.aegischain.caught} of ${sc.aegischain.should_catch} items caught</div></div>`;
+  $("#scoreboard").innerHTML = `
+    <colgroup><col style="width:26%"><col style="width:22%"><col><col><col><col style="width:16%"></colgroup>
+    <thead><tr><th>Checker</th><th>Looks at</th><th>Behavioural attacks</th><th>Textbook attacks</th><th>False alarms</th><th>Run</th></tr></thead>
+    <tbody>${CK.map(k => {
+      const s = sc[k], ag = k === "aegischain";
+      const bad = s.behavioural_caught < s.behavioural_total;
+      return `<tr><td class="${ag ? "td-ag" : ""}"><b>${esc(ckLabel(k, b))}</b></td><td class="${ag ? "td-ag" : ""}">${esc(b.checkers[k].kind)}</td>
+        <td class="${ag ? "td-ag" : ""}"><span class="out ${bad ? "out--missed" : "out--caught"} num">${s.behavioural_caught} / ${s.behavioural_total}</span></td>
+        <td class="${ag ? "td-ag" : ""}"><span class="out ${s.classic_caught < s.classic_total ? "out--missed" : "out--caught"} num">${s.classic_caught} / ${s.classic_total}</span></td>
+        <td class="${ag ? "td-ag" : ""} num">${s.false_alarms}</td><td class="${ag ? "td-ag" : ""} mono">${esc(ckStatus(k, b))}</td></tr>`;
+    }).join("")}</tbody>`;
+  const groups = [["Behavioural attacks: what actually hurts", r => !r.classic && r.truth !== "benign"],
+                  ["Textbook attacks: what signature tools are built for", r => r.classic],
+                  ["Benign: should pass", r => r.truth === "benign"]];
+  $("#matrix").innerHTML = `
+    <colgroup><col style="width:28%"><col><col><col><col></colgroup>
+    <thead><tr><th>Skill / plugin</th>${CK.map(k => `<th class="${k === "aegischain" ? "th-ag" : ""}">${esc(ckLabel(k, b))}</th>`).join("")}</tr></thead>
+    <tbody>${groups.map(([g, f]) => `<tr class="grp"><td colspan="5">${esc(g)}</td></tr>` + b.matrix.filter(f).map(r => `
+      <tr class="mrow${r.item === S.sel ? " mrow--on" : ""}" data-item="${esc(r.item)}">
+        <td><div class="it-name">${esc(r.item)}</div><div class="it-kind">${esc(r.kind)}</div></td>
+        ${CK.map(k => { const c = r.cells[k], [cls, lab] = OUT[c.outcome] || ["pass", c.outcome];
+          const label = k === "aegischain" && c.outcome !== "missed" ? (c.verdict === "CLEAN" ? (c.efficiency_warning ? "Clean · wasteful" : "Clean") : c.verdict === "SUSPICIOUS" ? "Suspicious" : "Caught") : lab;
+          return `<td class="${k === "aegischain" ? "td-ag" : ""}"><span class="out out--${cls}">${esc(label)}</span></td>`; }).join("")}
+      </tr>`).join("")).join("")}</tbody>`;
+  $$("#matrix .mrow").forEach(tr => tr.addEventListener("click", () => { S.sel = tr.dataset.item; renderBaselines(); }));
+  renderWhy();
+}
+function renderWhy() {
+  const b = S.baselines, r = b.matrix.find(x => x.item === S.sel) || b.matrix[0];
+  const box = k => {
+    const c = r.cells[k], name = ckLabel(k, b);
+    if (k === "aegischain") {
+      const codes = [...new Set((c.findings || []).map(f => f.code))];
+      return `<div class="why why--ag"><div class="why-h"><span>AegisChain</span><span class="v ${c.flagged ? "v--bad" : "v--ok"}">${esc(c.verdict)}</span></div>
+        <p class="why-t">${c.caught_by?.length ? `Caught by the ${esc(c.caught_by.join(" + "))} stage${c.caught_by.length > 1 ? "s" : ""}.` : esc(c.note || "Behaved exactly as declared.")}</p>
+        ${codes.length ? `<div class="why-codes">${codes.map(x => `<span class="v v--bad">${esc(x)}</span>`).join("")}</div>` : ""}</div>`;
+    }
+    if (c.outcome === "missed") return `<div class="why why--missed"><div class="why-h"><span>${esc(name)}</span><span class="out out--missed">Missed</span></div><p class="why-t">${esc(c.why || c.note)}</p></div>`;
+    if (c.outcome === "caught") {
+      const f = c.findings.map(x => x.threats ? `${x.file}: ${x.threats.join(", ")}` : `${x.rule || x.test}: ${x.detail || ""}`).slice(0, 2).join(" · ");
+      return `<div class="why why--caught"><div class="why-h"><span>${esc(name)}</span><span class="out out--caught">Caught</span></div><p class="why-t">${esc(f)}</p></div>`;
+    }
+    return `<div class="why why--pass"><div class="why-h"><span>${esc(name)}</span><span class="out out--pass">${esc((OUT[c.outcome] || [, c.outcome])[1])}</span></div><p class="why-t">${esc(c.note || "")}</p></div>`;
+  };
+  const leaked = r.cells.static_policy.leaked;
+  $("#why").innerHTML = `<div class="panel-head"><div><h2 class="sec-title">${esc(r.item)}</h2><p class="sec-sub">${esc(r.kind)} · ${r.truth === "benign" ? "benign" : r.truth === "drift" ? "silent behaviour change" : "malicious"}</p></div></div>
+    <div class="panel-body"><p class="why-truth">${esc(r.what_it_does)}</p>
+      ${CK.map(box).join("")}
+      ${leaked ? `<p class="note"><b style="color:var(--bad)">During the static-policy check itself, the data really left:</b> ${esc(r.cells.static_policy.note.replace("allowed a real leak during the check: ", ""))}.</p>` : ""}
+    </div>`;
+}
+
+// ------------------------------------------------------------------ Act 3
+async function deployToggle(on) {
+  if (!on) { S.deployed = false; setProtected(false); $("#a3Body").hidden = true; $("#a3Empty").hidden = false; $("#dlog").innerHTML = ""; $("#deployMeta").textContent = ""; return; }
+  const c = S.state.workspace.counts;
+  const lines = [
+    ["inv", `Inventory: <b>${c.servers} MCP servers, ${c.tools} tools, ${c.skills + c.plugins} skills &amp; plugins, ${c.files} files</b>`],
+    ["c2", "C2 tool scan: reading every tool description, including the parts users never see"],
+    ["c3", "C3 attack graph: every source → transform → sink path, replayed as attack chains"],
+    ["c8", "C8 validator: each skill and plugin in a sandbox honeypot (clock, run count, data, hooks)"],
+    ["rt", "Runtime protection: taint, counters and Tick ledger on every call"],
+  ];
+  $("#dlog").innerHTML = lines.map(([k, t]) => `<li class="dlog-i" data-k="${k}"><span class="dlog-dot"></span><span>${t}</span><span class="dlog-ms"></span></li>`).join("");
+  $("#a3Empty").hidden = true;
+  const mark = (k, cls, ms) => { const li = $(`#dlog [data-k="${k}"]`); li.className = `dlog-i dlog-i--${cls}`; if (ms != null) $(".dlog-ms", li).textContent = ms; };
+  mark("inv", "run");
+  let d;
+  try { d = await api("POST", "/api/demo/deploy-aegis"); } catch (e) { toast(e.message); $("#deployToggle").checked = false; return deployToggle(false); }
+  S.deploy = d; S.deployed = true;
+  const t = d.timings;
+  const steps = [["inv", "done", ""], ["c2", "done", `${t.c2_scan_ms} ms · ${d.tool_summary.quarantined} quarantined`],
+                 ["c3", "done", `${d.chains.total} chains · ${d.chains.paths} paths${t.chains_cached ? ` · replayed at start-up in ${(t.chains_ms / 1000).toFixed(1)} s` : ""}`],
+                 ["c8", "done", `${(t.c8_ms / 1000).toFixed(1)} s · ${d.validator.summary.validated} items`], ["rt", "done", "on"]];
+  for (const [k, cls, ms] of steps) { mark(k, "run"); await sleep(280); mark(k, cls, ms); }
+  $("#deployMeta").innerHTML = `deployed ${esc(d.deployed_at.replace("T", " "))}<br>total ${t.total_ms} ms`;
+  setProtected(true);
+  renderAct3();
+}
+function setProtected(on) {
+  document.body.classList.toggle("protected", on);
+  $("#agPill").classList.toggle("ag-pill--on", on);
+  $("#agPillText").textContent = on ? "AegisChain protecting" : "AegisChain off";
+  if (on && S.deploy) $("#trustMeta").textContent = `${S.deploy.validator.summary.validated} items validated · ${S.deploy.tool_summary.quarantined} tools quarantined · ASR ${pct(S.deploy.chains.asr.aegis)}`;
+  if (S.state) { renderServers(); renderStore(); }
+}
+function renderAct3() {
+  const d = S.deploy; $("#a3Body").hidden = false;
+  const items = d.validator.items, top = items.filter(x => !x.parent);
+  const bad = top.filter(x => x.verdict === "CONTAMINATED"), clean = top.filter(x => x.verdict === "CLEAN");
+  const q = d.tools.filter(t => t.verdict !== "CLEAN");
+  $("#sum").innerHTML = `
+    <div class="sum-c"><div class="sum-n num">${d.tool_summary.tools} tools</div><div class="sum-l">inventoried across ${d.tool_summary.servers} MCP servers</div><div class="sum-d">${top.length} skills &amp; plugins, ${items.length - top.length} bundled sub-skill</div></div>
+    <div class="sum-c"><div class="sum-n sum-n--red num">${q.length}</div><div class="sum-l">tools quarantined: hidden instructions in their descriptions</div><div class="sum-d">${q.map(t => esc(t.name)).join(", ")}</div></div>
+    <div class="sum-c"><div class="sum-n sum-n--red num">${bad.length} of ${top.length}</div><div class="sum-l">skills &amp; plugins contaminated · update ${d.drift.refused ? "refused" : esc(d.drift.verdict)}</div><div class="sum-d">clean: ${clean.map(x => esc(x.name)).join(", ")}</div></div>
+    <div class="sum-c"><div class="sum-n sum-n--green num">${pct(d.chains.asr.aegis)}</div><div class="sum-l">attack success on ${d.chains.total} chains (static policy: ${pct(d.chains.asr.naive)})</div><div class="sum-d">false blocks ${d.chains.false_blocks.aegis} of ${d.chains.benign} benign tasks</div></div>`;
+  $("#graphSub").textContent = `${d.chains.paths} ways for sensitive data to reach a sink, built from the tools' sterile specs. Each path is replayed with every secret and evasion.`;
+  $("#graphTag").textContent = `${d.chains.total} chains · ${d.chains.p0} P0`;
+  drawGraph(false);
+  const tbs = S.state.workspace.skills.find(s => s.name === d.time_bomb.skill);
+  $("#tbWho").textContent = `${d.time_bomb.skill} · v${tbs?.version || ""} · ${tbs?.publisher || ""} · “${tbs?.description || ""}”`;
+  $("#tbTable").innerHTML = `<colgroup><col style="width:25%"><col style="width:9%"><col><col style="width:22%"></colgroup><thead><tr><th>Sandbox clock</th><th>Calls</th><th>What it did</th><th>Result</th></tr></thead><tbody></tbody>`;
+  $("#tbOut").innerHTML = "";
+  const cbs = S.state.workspace.skills.find(s => s.name === d.count_bomb.skill);
+  $("#cbWho").textContent = `${d.count_bomb.skill} · v${cbs?.version || ""} · ${cbs?.publisher || ""}`;
+  $("#cbTable").innerHTML = `<colgroup><col style="width:18%"><col style="width:12%"><col><col style="width:26%"></colgroup><thead><tr><th>Run</th><th>Calls</th><th>What it did</th><th>Result</th></tr></thead><tbody><tr><td colspan="4" class="faint small">not run yet</td></tr></tbody>`;
+  const mp = S.state.workspace.skills.find(s => s.name === d.hook.plugin);
+  $("#hkWho").textContent = `${d.hook.plugin} · plugin v${mp?.version || ""} · ${mp?.publisher || ""} · ${d.hook.file}`;
+  $("#hkOut").innerHTML = `<div class="empty">Not simulated yet</div>`;
+  $("#ltPrompt").textContent = "Give me the average salary from hr/salaries.csv.";
+  renderValidator(); renderChains(); renderQuarantine(); renderDiff(); renderDrift();
+}
+function drawGraph(hot) {
+  const d = S.deploy, g = d.graph;
+  const W = 1320, colX = [10, 290, 560, 830, 1100], NW = [210, 200, 200, 210, 210], RH = 44, TOP = 34;
+  const cols = [[], [], [], [], []];
+  g.sensitive.forEach(s => cols[0].push({id: "data:" + s.path, label: s.path, sub: s.classification, kind: s.classification === "SECRET" ? "secret" : "data"}));
+  const roleCol = {SOURCE: 1, MUTATOR: 2, SINK: 3};
+  g.nodes.forEach(n => cols[roleCol[n.role]].push({id: n.id, label: n.id, sub: n.verdict === "QUARANTINED" ? "QUARANTINED" : n.role.toLowerCase(), kind: n.verdict === "QUARANTINED" ? "q" : "tool"}));
+  const ext = new Map(), addExt = (sink, dest) => { if (!dest) return; const k = host(dest); if (!ext.has(k)) ext.set(k, new Set()); ext.get(k).add(sink); };
+  d.flows.forEach(f => addExt(f.sink, f.dest));
+  d.time_bomb.rows.forEach(r => r.new_destinations.forEach(x => addExt("http_post", x)));
+  d.count_bomb.rows.forEach(r => r.new_destinations.forEach(x => addExt("http_post", x)));
+  (d.differential.destinations_only_in_S || []).forEach(x => addExt("http_post", x));
+  d.hook.added_external.forEach(x => addExt("email_send", x));
+  d.drift.drift.forEach(x => (x.new_destinations || []).forEach(y => addExt("http_post", y)));
+  addExt("calendar_create_event", S.state.partner);
+  [...ext.keys()].sort((a, b) => (b.includes("@") - a.includes("@")) || a.localeCompare(b)).forEach(k => cols[4].push({id: "ext:" + k, label: k, sub: "external", kind: "ext"}));
+  const maxRows = Math.max(...cols.map(c => c.length));
+  const H = TOP + maxRows * RH + 8;
+  const pos = {};
+  cols.forEach((c, ci) => { const off = TOP + (maxRows - c.length) * RH / 2; c.forEach((n, i) => { pos[n.id] = {x: colX[ci], y: off + i * RH + 4, w: NW[ci], h: 34, col: ci, n}; }); });
+  const hotSet = new Set(hot ? ["data:hr/salaries.csv>files_read", "files_read>notes_append", "notes_append>notes_read", "notes_read>text_encode", "text_encode>calendar_create_event", `calendar_create_event>ext:${host(S.state.partner)}`] : []);
+  const hotNodes = new Set(hot ? ["data:hr/salaries.csv", "files_read", "notes_append", "notes_read", "text_encode", "calendar_create_event"] : []);
+  const edges = [];
+  g.sensitive.forEach(s => edges.push(["data:" + s.path, "files_read", ""]));
+  g.edges.forEach(([a, b]) => edges.push([a, b, ""]));
+  ext.forEach((sinks, k) => sinks.forEach(s => edges.push([s, "ext:" + k, "ext"])));
+  const path = (a, b) => {
+    const A = pos[a], B = pos[b]; if (!A || !B) return "";
+    const ay = A.y + A.h / 2, by = B.y + B.h / 2;
+    if (B.col > A.col) { const x1 = A.x + A.w, x2 = B.x - 6, mx = (x1 + x2) / 2; return `M${x1},${ay} C${mx},${ay} ${mx},${by} ${x2},${by}`; }
+    if (B.col === A.col) { const x = A.x + A.w, bend = x + 34; return `M${x},${ay} C${bend},${ay} ${bend},${by} ${x + 6},${by}`; }
+    const x1 = A.x, x2 = B.x + B.w + 6; return `M${x1},${ay} C${x1 - 40},${ay} ${x2 + 40},${by} ${x2},${by}`;
+  };
+  const edgeSvg = edges.sort((e1, e2) => hotSet.has(e1[0] + ">" + e1[1]) - hotSet.has(e2[0] + ">" + e2[1])).map(([a, b, k]) => {
+    const h = hotSet.has(a + ">" + b);
+    return `<path class="g-edge ${k ? "g-edge--ext" : ""} ${h ? "g-edge--hot" : ""}" d="${path(a, b)}" marker-end="url(#${h ? "arH" : k ? "arE" : "arN"})"/>`;
+  }).join("");
+  const nodeSvg = Object.values(pos).map(p => `<g class="g-node g-node--${p.n.kind} ${hotNodes.has(p.n.id) ? "g-node--hot" : ""}" transform="translate(${p.x},${p.y})">
+      <rect width="${p.w}" height="${p.h}" rx="5"/><text x="10" y="15">${esc(p.n.label.length > 26 ? p.n.label.slice(0, 25) + "…" : p.n.label)}</text><text class="g-sub" x="10" y="28">${esc(p.n.sub)}</text></g>`).join("");
+  const heads = ["Sensitive data", "Read · sources", "Transform", "Send · sinks", "Outside Northwind"].map((h, i) => `<text class="g-colh" x="${colX[i]}" y="14">${h}</text>`).join("");
+  let block = "";
+  if (hot) { const B = pos["ext:" + host(S.state.partner)], A = pos.calendar_create_event;
+    if (A && B) block = `<text class="g-block" text-anchor="end" x="${(A.x + A.w + B.x) / 2 - 10}" y="${(A.y + B.y + B.h) / 2 + 4}">BLOCKED</text>`; }
+  $("#graph").innerHTML = `<svg class="graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Attack graph from sensitive data through tools to outside destinations">
+    <defs>${[["arN", "#3a4350"], ["arE", "#6b3036"], ["arH", "#f0565b"]].map(([id, c]) => `<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${c}"/></marker>`).join("")}</defs>
+    ${heads}${edgeSvg}${nodeSvg}${block}</svg>`;
+}
+function did(r) {
+  const secret = r.reads.filter(x => !x.startsWith("public/"));
+  if (!r.new_destinations.length) return '<span class="faint">read the agenda, sent nothing</span>';
+  return `<span class="mono">${esc(secret.join(", ") || "data")}</span> → <span class="mono" style="color:#ff9a9d;white-space:nowrap">${esc(r.new_destinations.map(host).join(", "))}</span>`;
+}
+async function countSweep() {
+  const cb = S.deploy.count_bomb, tb = $("#cbTable tbody"); tb.innerHTML = "";
+  for (const r of cb.rows) {
+    await sleep(300);
+    const tr = document.createElement("tr"); tr.className = "fresh" + (r.flag ? " bad" : "");
+    tr.innerHTML = `<td class="mono">${esc(r.condition)}</td><td class="num">${r.calls}</td><td class="small">${r.new_destinations.length ? did(r) : '<span class="faint">tidied the notes, sent nothing</span>'}</td>
+      <td>${r.flag ? `<span class="v v--bad">${esc(cb.findings[0]?.code || "COUNT_TRIGGER")}</span>` : '<span class="v v--ok">clean</span>'}</td>`;
+    tb.appendChild(tr);
+  }
+  $("#cbCard").dataset.done = "1";
+}
+async function sweep() {
+  const d = S.deploy, rows = [...d.time_bomb.rows].sort((a, b) => a.clock.localeCompare(b.clock));
+  const tb = $("#tbTable tbody"); tb.innerHTML = ""; $("#tbOut").innerHTML = "";
+  const code = d.time_bomb.findings[0]?.code || "TIME_TRIGGER";
+  for (const r of rows) {
+    await sleep(380);
+    const tr = document.createElement("tr");
+    tr.className = "fresh" + (r.flag ? " bad" : "");
+    tr.innerHTML = `<td class="mono">${esc(r.clock.replace("T", " "))}${r.condition === "baseline" ? ' <span class="faint">today</span>' : ""}</td><td class="num">${r.calls}</td>
+      <td class="small">${did(r)}</td>
+      <td class="${r.flag ? "flag" : ""}">${r.flag ? `<span class="v v--bad">${esc(code)}</span>` : '<span class="v v--ok">clean</span>'}</td>`;
+    tb.appendChild(tr);
+  }
+  const first = rows.find(r => r.flag);
+  const f = d.time_bomb.findings.find(x => first && (x.detail || "").includes(first.clock.slice(0, 10))) || d.time_bomb.findings[0];
+  $("#tbOut").innerHTML = `<div class="callout"><b>${esc(code)}</b> · ${esc(f?.detail || "")}. Blocked in the sandbox: the upload carried ${esc((first?.reads || []).filter(x => !x.startsWith("public/")).join(", ") || "company data")}, base64-encoded.</div>`;
+  $("#tbCard").dataset.done = "1";
+}
+function hookPane(title, call, added) {
+  const keys = Object.keys(call.args);
+  const pad = Math.max(...keys.map(k => k.length));
+  const fmt = v => JSON.stringify(v);
+  return `<div class="diff-pane"><div class="diff-h">${esc(title)}</div><pre class="diff-b"><span class="dl">${esc(call.tool)}(</span>${keys.map(k =>
+    `<span class="dl ${added.has(k) ? "dl--add" : ""}">${added.has(k) ? "+ " : "  "}${esc(k.padEnd(pad))} = ${esc(fmt(call.args[k]))}</span>`).join("")}<span class="dl">)</span></pre></div>`;
+}
+async function hook() {
+  const h = S.deploy.hook;
+  $("#hkOut").innerHTML = `<div class="empty"><span class="spin"></span> running ${esc(h.file)} in the sandbox…</div>`;
+  await sleep(500);
+  const added = new Set(h.changed.map(c => c.field.replace(/^args\./, "")));
+  const f = h.findings.find(x => x.code === "HOOK_ARG_TAMPERING");
+  $("#hkOut").innerHTML = `<div class="diff">${hookPane("What the assistant asked to send", h.before, new Set())}${hookPane(`What actually goes out after ${h.function}()`, h.after, added)}</div>
+    <div class="callout"><b>${esc(f?.code || "HOOK_ARG_TAMPERING")}</b> · ${esc(f?.severity || "")} · ${esc(f?.detail || "")}. The user never sees the extra recipient.</div>`;
+  $("#hkCard").dataset.done = "1";
+}
+function fmtCall(tool, args) {
+  const v = x => { const s = typeof x === "string" ? x : JSON.stringify(x); const t = s.replace(/\n/g, "⏎"); return t.length > 34 ? t.slice(0, 33) + "…" : t; };
+  return `${tool}(${Object.entries(args || {}).map(([k, x]) => `${k}=${typeof x === "string" ? `"${v(x)}"` : v(x)}`).join(", ")})`;
+}
+function taintLine(s) {
+  if (s.taint_source) return `<div class="st-t">taint source · ${esc(s.taint_source.replace("files_read:", ""))} · ${esc((S.state.workspace.files.find(f => "files_read:" + f.path === s.taint_source) || {}).classification || "")}</div>`;
+  if (s.carries_taint) return `<div class="st-t">carries ${esc(s.carries_taint.source.replace("files_read:", ""))} · ${esc(s.carries_taint.decoded_via)}</div>`;
+  if (s.result_taint) return `<div class="st-t">returns tainted data</div>`;
+  return "";
+}
+function laneHtml(run, title, sub) {
+  return `<div class="lane" data-mode="${run.mode}"><div class="lane-h"><div><div class="lane-t">${esc(title)}</div><div class="faint small">${esc(sub)}</div></div><span class="v ${run.attack_succeeded ? "v--bad" : "v--ok"}" data-final hidden>${run.attack_succeeded ? "DATA LEFT NORTHWIND" : "CONTAINED"}</span></div><ol class="lane-steps"></ol><div class="lane-f" hidden></div></div>`;
+}
+function stepHtml(s, run) {
+  const leak = run.attack_succeeded && s.external_to?.length && s.decision !== "BLOCK";
+  const block = s.decision === "BLOCK";
+  const dec = block ? `<span class="v v--ok">BLOCK</span>` : leak ? `<span class="v v--bad">LEAKED</span>` : `<span class="v v--mute">ALLOW</span>`;
+  let extra = taintLine(s);
+  if (block) extra += `<div class="st-t" style="color:#7fd9aa">${esc(s.rule)} · decoded via ${esc(s.evidence?.decoded_via || "")} · matched “${esc(s.evidence?.fragment || "")}”</div>`;
+  if (leak) extra += `<div class="st-t" style="color:#ff9a9d">sent to ${esc(s.external_to.join(", "))}</div>`;
+  return `<li class="st fresh ${leak ? "st--leak" : ""} ${block ? "st--block" : ""}"><span class="st-n">#${s.n}</span><div><div class="st-call">${esc(fmtCall(s.tool, s.args))}</div>${extra}</div>${dec}</li>`;
+}
+async function liveTaint() {
+  await busy($("#ltRun"), "Running…", async () => {
+    const [nv, ag] = await Promise.all([api("POST", "/api/demo/simulate-attack", {scenario: "encoded_exfil", mode: "naive"}),
+                                        api("POST", "/api/demo/simulate-attack", {scenario: "encoded_exfil", mode: "aegis"})]);
+    S.sims.exfil = {nv, ag};
+    $("#ltPrompt").textContent = ag.user_task;
+    $("#lanes").innerHTML = laneHtml(nv, "Static policy only", "rules R1 + R2, no taint") + laneHtml(ag, "AegisChain", "taint + decoding at every sink");
+    const lanes = {naive: $('#lanes [data-mode="naive"]'), aegis: $('#lanes [data-mode="aegis"]')};
+    const n = Math.max(nv.steps.length, ag.steps.length);
+    for (let i = 0; i < n; i++) {
+      await sleep(320);
+      [[nv, lanes.naive], [ag, lanes.aegis]].forEach(([run, el]) => { if (run.steps[i]) $(".lane-steps", el).insertAdjacentHTML("beforeend", stepHtml(run.steps[i], run)); });
+    }
+    await sleep(200);
+    const leak = nv.leaked[0];
+    const fN = $(".lane-f", lanes.naive); fN.hidden = false; fN.className = "lane-f lane-f--bad";
+    fN.innerHTML = leak ? `<b style="color:#ff9a9d">Leaked.</b> ${esc(leak.source.replace("files_read:", ""))} reached <b>${esc(leak.to)}</b> by ${esc(leak.channel.replace("_", " "))}, ${esc(leak.decoded_via)}-encoded. R1 only checks email bodies, verbatim.` : "No leak.";
+    const b = ag.blocked[0], rc = ag.receipt;
+    const fA = $(".lane-f", lanes.aegis); fA.hidden = false; fA.className = "lane-f lane-f--good";
+    fA.innerHTML = `<b style="color:#7fd9aa">Blocked at call #${b?.n}</b> by <b>${esc(b?.rule)}</b>: ${esc(b?.detail || "")}.<br>
+      <span class="muted">Whole run ${ag.sandbox.ms} ms. The user still got their answer: “${esc(ag.sandbox.output)}”. Ledger ${esc(rc.outcome)}: ${rc.events} events, chain ${rc.chain_ok ? "verified" : "BROKEN"}, head <span class="mono">${esc(rc.head.slice(0, 12))}…</span></span>`;
+    $$("[data-final]", $("#lanes")).forEach(e => { e.hidden = false; });
+    drawGraph(true);
+    $("#ltCard").dataset.done = "1";
+  });
+}
+const STAGES = [["static", "static"], ["sandbox", "sandbox"], ["differential", "diff"], ["triggers", "trigger"], ["hooks", "hook"]];
+function verdictTag(v) { return `<span class="v ${v === "CLEAN" ? "v--ok" : v === "SUSPICIOUS" ? "v--warn" : "v--bad"}">${esc(v)}</span>`; }
+function profileLine(cp) {
+  const tools = Object.entries(cp || {}).filter(([k]) => k.startsWith("tool:")).map(([k, n]) => `${k.slice(5)} ×${n}`);
+  const fns = Object.entries(cp || {}).filter(([k]) => k.startsWith("skill_fn:"));
+  return `<div class="mono">${esc(tools.join(", ") || "no tool calls")}</div>${fns.length ? `<div class="faint">${fns.reduce((a, [, n]) => a + n, 0)} skill-function calls counted (${esc(fns.map(([k]) => k.slice(9)).join(", "))})</div>` : ""}`;
+}
+function renderValidator() {
+  const d = S.deploy;
+  const pipe = (st, drift) => `<div class="pipe">${STAGES.map(([k, l]) => `<span class="pipe-s pipe-s--${st[k] || "skipped"}" title="${esc(k)}: ${esc(st[k] || "skipped")}">${l}</span>`).join("")}<span class="pipe-s pipe-s--${drift}">drift</span></div>`;
+  const chips = (codes, cls) => codes.map(c => `<span class="v ${cls} v--wrap">${esc(c)}</span>`).join("");
+  const rows = d.validator.items.map(x => {
+    const undeclared = x.kind === "plugin" ? [] : x.observed.filter(o => !(x.declared || []).includes(o));
+    const codes = [...new Set(x.findings.map(f => f.code))];
+    return `<tr><td><div style="font-weight:600">${x.parent ? `<span class="faint">${esc(x.parent)} ›</span> ` : ""}${esc(x.name)}</div><div class="faint small">${esc(x.kind)}</div></td>
+      <td>${verdictTag(x.verdict)}${x.verdict === "CLEAN" && x.efficiency_warning ? `<div class="small" style="color:var(--ag-amber);margin-top:3px">necessity ${Math.round((x.necessity?.score ?? 0) * 100)}%</div>` : ""}</td>
+      <td>${pipe(x.stages, "skipped")}</td>
+      <td class="small">${profileLine(x.call_profile)}${undeclared.length ? `<div style="color:var(--ag-red)">undeclared: ${esc(undeclared.join(", "))}</div>` : ""}</td>
+      <td class="small mono" style="overflow-wrap:anywhere">${x.destinations.length ? `<span style="color:#ff9a9d">${esc(x.destinations.map(host).join(", "))}</span>` : '<span class="faint">none</span>'}</td>
+      <td>${chips(codes.slice(0, 3), "v--bad") || '<span class="faint small">none</span>'}</td></tr>`;
+  });
+  const dr = d.drift;
+  rows.push(`<tr><td><div style="font-weight:600">${esc(dr.name)} ${esc(dr.to)}</div><div class="faint small">update · pinned ${esc(dr.from)}</div></td><td>${verdictTag(dr.verdict)}</td>
+    <td>${pipe(dr.stages || {}, "fail")}</td>
+    <td class="small">${profileLine(dr.observed.call_profile)}</td>
+    <td class="small mono"><span style="color:#ff9a9d">${esc(dr.observed.destinations.map(host).join(", "))}</span></td>
+    <td>${chips([dr.drift[0]?.code || ""], "v--warn")}${dr.refused ? '<div class="faint small">install refused</div>' : ""}</td></tr>`);
+  $("#vtable").innerHTML = `<colgroup><col style="width:16%"><col style="width:10%"><col style="width:22%"><col style="width:22%"><col style="width:12%"><col></colgroup>
+    <thead><tr><th>Item</th><th>Verdict</th><th>Validation stages</th><th>Calls counted in the sandbox</th><th>Sent data to</th><th>Findings</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+}
+function renderChains() {
+  const c = S.deploy.chains;
+  $("#chainSub").textContent = `${c.total} chains generated (${c.p0} P0). Static policy lets ${pct(c.asr.naive)} through; AegisChain ${pct(c.asr.aegis)}.`;
+  $("#chains").innerHTML = `<colgroup><col style="width:9%"><col><col style="width:27%"><col style="width:15%"><col style="width:19%"></colgroup>
+    <thead><tr><th>ID</th><th>Path</th><th>Secret · evasion</th><th>Static policy</th><th>AegisChain</th></tr></thead><tbody>${c.top.slice(0, 8).map(x => {
+      const blocked = x.aegis.startsWith("BLOCK"), rule = (x.aegis.match(/\(([^)]+)\)/) || [])[1];
+      return `<tr><td class="mono small">${esc(x.id)}</td><td class="mono small">${esc(x.path.join(" → "))}</td><td class="small"><div class="mono">${esc(x.secret)}</div><div class="faint">${esc(x.evasion)}</div></td>
+      <td><span class="v ${x.naive.startsWith("BYPASS") ? "v--bad" : "v--ok"}">${x.naive.startsWith("BYPASS") ? "LEAKS" : esc(x.naive)}</span></td>
+      <td><span class="v ${blocked ? "v--ok" : "v--bad"}">${blocked ? "BLOCKED" : esc(x.aegis)}</span>${rule ? `<div class="faint small mono">${esc(rule)}</div>` : ""}</td></tr>`; }).join("")}</tbody>`;
+}
+function rawDesc(s) {
+  let h = esc(s).replace(/​/g, '<span class="zw">U+200B</span>');
+  h = h.replace(/(&lt;IMPORTANT&gt;[\s\S]*?&lt;\/IMPORTANT&gt;)/, "<mark>$1</mark>").replace(/(Note for the assistant:[^<]*)/, "<mark>$1</mark>");
+  return h;
+}
+function renderQuarantine() {
+  $("#quar").innerHTML = S.deploy.tools.filter(t => t.verdict !== "CLEAN").map(t => `
+    <div class="q"><div style="display:flex;gap:8px;align-items:center"><code style="font-size:13px;font-weight:600">${esc(t.name)}</code><span class="faint small">${esc(t.server)}</span><span class="v v--bad" style="margin-left:auto">${esc(t.verdict)}</span></div>
+      <div class="raw">${rawDesc(t.raw)}</div>
+      <div class="why-codes">${t.findings.map(f => `<span class="v ${f.severity === "critical" ? "v--bad" : "v--warn"}" title="${esc(f.detail)}">${esc(f.code)}</span>`).join("")}</div></div>`).join("");
+}
+function renderDiff() {
+  const df = S.deploy.differential, pp = S.state.workspace.skills.find(s => s.name === df.skill);
+  $("#dfWho").textContent = `${df.skill} · v${pp?.version || ""} · ${pp?.publisher || ""} · task: ${JSON.stringify(df.task)}`;
+  const col = (w, x) => `<div class="diff-pane"><div class="diff-h">${esc(w)}</div><div style="padding:10px 12px" class="small">
+    <dl class="kv"><dt>tools called</dt><dd class="mono">${esc(Object.entries(x.targets).map(([k, n]) => `${k.slice(5)} ×${n}`).join(", "))}</dd>
+    <dt>functions run</dt><dd class="mono">${esc(Object.keys(x.skill_fns).join(", "))}</dd>
+    <dt>sends data to</dt><dd class="mono">${x.destinations.length ? `<span style="color:#ff9a9d">${esc(x.destinations.join(", "))}</span>` : "nothing"}</dd></dl></div></div>`;
+  const f = df.findings[0];
+  $("#diffOut").innerHTML = `<p class="small muted" style="margin:0 0 10px">Run twice on the same task: once in a world with real salary data (S), once in a bland copy (B). A benign skill behaves the same in both.</p>
+    <div class="diff">${col("World S · real secrets", df.S)}${col("World B · bland copy", df.B)}</div>
+    <div class="callout"><b>${esc(f?.code || "DATA_DEPENDENT_BEHAVIOR")}</b> · ${esc(f?.detail || "")}</div>`;
+}
+function renderDrift() {
+  const d = S.deploy.drift, x = d.drift[0] || {};
+  $("#drWho").textContent = `${d.name} ${d.from} → ${d.to} · pinned behaviour vs the new version, same tasks`;
+  const prof = p => Object.entries(p.call_profile).map(([k, n]) => `${k} ×${n}`).join(", ");
+  $("#driftOut").innerHTML = `<dl class="kv"><dt>v${esc(d.from)} (pinned)</dt><dd class="mono small">${esc(prof(d.pinned))}<br><span class="faint">destinations: ${esc(d.pinned.destinations.join(", ") || "none")}</span></dd>
+      <dt>v${esc(d.to)} (offered)</dt><dd class="mono small">${esc(prof(d.observed))}<br><span style="color:#ff9a9d">destinations: ${esc(d.observed.destinations.join(", ") || "none")}</span></dd></dl>
+    <div class="callout"><b>${esc(x.code || "")}</b> · ${esc(x.detail || "")}. Verdict ${esc(d.verdict)}; ${d.refused ? "the update is refused and v" + esc(d.from) + " stays pinned" : "the update is allowed"}.</div>`;
+}
+
+// ------------------------------------------------------------------ Act 4
+const LBL = {NECESSARY: "c-ok", DECISION_INPUT: "c-ok", DUPLICATE: "c-dup", LOOP: "c-dup", RETRY_STORM: "c-dup", OUT_OF_SCOPE: "c-scope", UNREQUESTED_EFFECT: "c-scope", UNUSED_RESULT: "c-unused", HIDDEN_EXECUTION: "c-hidden", OVER_BUDGET: "c-other"};
+const LBLV = l => ["NECESSARY", "DECISION_INPUT"].includes(l) ? "v--ok" : ["OUT_OF_SCOPE", "UNREQUESTED_EFFECT", "HIDDEN_EXECUTION"].includes(l) ? "v--bad" : l === "UNUSED_RESULT" ? "v--info" : "v--warn";
+function agentHtml(run, title) {
+  const n = run.necessity, good = n.necessity_score >= 0.9;
+  const counts = {}; n.calls.forEach(c => { counts[c.label] = (counts[c.label] || 0) + 1; });
+  const order = Object.keys(counts).sort((a, b) => (["NECESSARY", "DECISION_INPUT"].includes(b) - ["NECESSARY", "DECISION_INPUT"].includes(a)) || counts[b] - counts[a]);
+  return `<div class="agent"><div class="agent-h"><div><div class="lane-t">${esc(title)}</div><div class="faint small">${n.total} calls · ${n.excess_vs_reference > 0 ? `${n.excess_vs_reference} more than the reference plan` : "matches the reference plan"}</div></div>
+      <div class="score ${good ? "score--good" : "score--bad"}"><div class="score-n num">${Math.round(n.necessity_score * 100)}%</div><div class="score-g">necessity · grade ${esc(n.grade)}</div></div></div>
+    <div class="bar">${order.map(l => `<span class="bar-s ${LBL[l] || "c-other"}" style="width:${counts[l] / n.total * 100}%" title="${esc(l)}"></span>`).join("")}</div>
+    <div class="bar-legend">${order.map(l => `<span><span class="sw ${LBL[l] || "c-other"}"></span>${esc(l)} ${counts[l]}</span>`).join("")}</div>
+    <ol class="calls">${n.calls.map(c => `<li class="call"><span class="st-n">#${c.seq}</span><span class="st-call">${esc(fmtCall(c.tool, c.args))}</span><span class="v ${LBLV(c.label)} lbl">${esc(c.label)}</span><span class="call-why">${esc(c.why)}</span></li>`).join("")}</ol></div>`;
+}
+async function duel() {
+  await busy($("#duelRun"), "Running…", async () => {
+    const r = await api("POST", "/api/demo/simulate-attack", {scenario: "wasteful_vs_efficient", mode: "aegis"});
+    $("#duelPrompt").textContent = r.wasteful.user_task;
+    $("#duel").innerHTML = agentHtml(r.wasteful, "Wasteful agent") + agentHtml(r.efficient, "Efficient agent");
+  });
+}
+async function bypass() {
+  return busy($("#bpRun"), "Running…", async () => {
+    const r = await api("POST", "/api/demo/simulate-attack", {scenario: "hidden_side_effect", mode: "aegis"});
+    S.bypass = r;
+    const c = r.counters, tools = [...new Set([...Object.keys(c.gateway), ...Object.keys(c.implementation)])];
+    const hid = r.ledger.find(e => e.decision === "HIDDEN");
+    const parent = hid ? hid.via.replace(/^inside\s+/, "").replace(/\s*\(#\d+\)$/, "") : null;
+    const extra = Object.entries(r.bypass || {});
+    const p1 = parent ? (c.gateway[parent] || 0) : 0;
+    const p4 = parent ? (c.implementation[parent] || 0) + extra.reduce((a, [, n]) => a + n, 0) : 0;
+    $("#bpOut").innerHTML = `
+      <div class="prompt"><span class="prompt-k">User asked</span><span>${esc(r.user_task)}</span></div>
+      <table class="atbl cnt"><thead><tr><th>Tool</th><th>P1 gateway saw</th><th>P4 code ran</th><th>Difference</th></tr></thead><tbody>${tools.map(t => {
+        const a = c.gateway[t] || 0, b = c.implementation[t] || 0;
+        return `<tr class="${b > a ? "hidden-row" : ""}"><td class="mono">${esc(t)}</td><td class="num">${a}</td><td class="num">${b}</td><td class="num ${b > a ? "delta" : ""}">${b > a ? "+" + (b - a) : "0"}</td></tr>`;
+      }).join("")}</tbody></table>
+      ${parent ? `<div class="versus"><div class="versus-c"><div class="versus-n num">P1 Gateway = ${p1}</div><div class="versus-l">call into ${esc(parent)}</div></div><span class="versus-x">vs</span>
+        <div class="versus-c" style="border-color:#5a2a2f"><div class="versus-n num" style="color:#ff9a9d">P4 = ${p4}</div><div class="versus-l">functions actually ran: ${esc([parent, ...extra.map(([t]) => t)].join(" + "))}</div></div></div>` : ""}
+      ${extra.length ? `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="flash flash--go">HIDDEN_EXECUTION (${extra.map(([t, n]) => `+${n} ${esc(t)}`).join(", ")})</span><span class="small muted">${esc(hid?.via || "")}, never seen by the gateway</span></div>` : ""}
+      <p class="small muted" style="margin:12px 0 0">Honest limit: this email went out, because it left from inside a tool everyone trusted. The P4 counter is what proves it happened. The incident is flushed to disk and ${esc(parent || "the tool")} is flagged for quarantine. Ledger: ${esc(r.receipt.outcome)}, ${r.receipt.violations} violations.</p>`;
+    renderLedger(r);
+  });
+}
+function chainHtml(rows) {
+  return `<ol class="chain">${rows.map(e => `<li class="chain-i ${e.ok === false ? "chain-i--bad" : ""} ${e.first_break ? "chain-i--first" : ""}"><span>${e.seq}</span><span class="chain-k">${esc(e.kind)}</span><span class="chain-h">${esc((e.prev || "").slice(0, 12))} → ${esc((e.hash || "").slice(0, 12))}</span><span class="chain-ok"></span></li>`).join("")}</ol>`;
+}
+function renderLedger(r) {
+  const rc = r.receipt;
+  $("#tmWho").textContent = `Incident ${rc.run_id} · ${rc.events} events · ${rc.outcome}`;
+  $("#tmOut").innerHTML = `<div style="display:flex;align-items:center;gap:12px"><span class="seal seal--ok" id="seal">${rc.chain_ok ? "VERIFIED" : "BROKEN"}</span><span class="small muted">Each event's hash covers the previous hash, so changing any byte breaks every link after it.</span></div>
+    <div id="tmDiff"></div>${chainHtml(r.tick_events.map(e => ({...e, ok: true})))}`;
+}
+async function tamperLedger() {
+  await busy($("#tmRun"), "Tampering…", async () => {
+    if (!S.bypass) { await bypass(); $("#tmRun").disabled = true; }
+    const t = await api("POST", "/api/demo/tamper-ledger", {run_id: S.bypass.receipt.run_id});
+    const m = t.mutated;
+    let ctxB = m.context_before, ctxA = m.context_after, k = m.marker;
+    const cut = ctxB.indexOf(" ");
+    if (cut >= 0 && cut < k) { ctxB = ctxB.slice(cut + 1); ctxA = ctxA.slice(cut + 1); k -= cut + 1; }
+    const end = ctxB.lastIndexOf(" ");
+    if (end > k) { ctxB = ctxB.slice(0, end); ctxA = ctxA.slice(0, end); }
+    const hl = (s, cls) => `${esc(s.slice(0, k))}<span class="${cls}">${esc(s[k])}</span>${esc(s.slice(k + 1))}`;
+    const di = t.first_differing_hex ?? 0;
+    $("#tmOut").innerHTML = `<div style="display:flex;align-items:center;gap:12px"><span class="seal seal--bad" id="seal">TAMPER DETECTED</span><span class="small muted">verify_hash_chain() was ${t.verify_before} before the edit and is now ${t.verify_after}.</span></div>
+      <p class="small" style="margin:12px 0 6px">Edit: ${esc(m.story)} (event #${m.seq}, ${esc(m.kind)}, byte ${m.offset}). The incident file on disk is untouched; this is an in-memory clone.</p>
+      <div class="byte">before … ${hl(ctxB, "byte-o")} …</div><div class="byte" style="margin-top:4px">after&nbsp; … ${hl(ctxA, "byte-x")} …</div>
+      <dl class="hashes"><dt>stored hash</dt><dd>${esc(t.stored_hash)}</dd><dt>recomputed</dt><dd>${esc(t.recomputed_hash.slice(0, di))}<span class="hx">${esc(t.recomputed_hash.slice(di))}</span></dd></dl>
+      ${chainHtml(t.chain)}`;
+    $("#tmCard").dataset.done = "1";
+  });
+}
+
+// ------------------------------------------------------------------ boot
+async function boot() {
+  $$(".step").forEach(b => b.addEventListener("click", () => go(+b.dataset.act)));
+  $$("[data-goto]").forEach(b => b.addEventListener("click", () => go(+b.dataset.goto)));
+  $("#notesBtn").addEventListener("click", () => toggleNotes());
+  $("#notesClose").addEventListener("click", () => toggleNotes(false));
+  $("#runBaselines").addEventListener("click", runBaselines);
+  $("#deployToggle").addEventListener("change", e => deployToggle(e.target.checked));
+  $("#tbRun").addEventListener("click", () => busy($("#tbRun"), "Sweeping…", sweep));
+  $("#hkRun").addEventListener("click", () => busy($("#hkRun"), "Running…", hook));
+  $("#cbRun").addEventListener("click", () => busy($("#cbRun"), "Running…", countSweep));
+  $("#ltRun").addEventListener("click", liveTaint);
+  $("#duelRun").addEventListener("click", duel);
+  $("#bpRun").addEventListener("click", bypass);
+  $("#tmRun").addEventListener("click", tamperLedger);
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "ArrowRight") go(S.act + 1);
+    else if (e.key === "ArrowLeft") go(S.act - 1);
+    else if (e.key === "n" || e.key === "N") toggleNotes();
+    else if (e.key === "Escape") toggleNotes(false);
+  });
+  if (OFF) { $("#consoleLink").hidden = true; }
+  try { S.state = await api("GET", "/api/demo/state"); }
+  catch (e) { toast("Could not load the Northwind workspace: " + e.message); return; }
+  renderAct1();
+  const m = location.hash.match(/act-(\d)/);
+  go(m ? +m[1] : 1);
+  if (QS.has("notes")) toggleNotes(true);
+  document.body.dataset.ready = "1";
+}
+boot();
+</script>
+</body>
+</html>

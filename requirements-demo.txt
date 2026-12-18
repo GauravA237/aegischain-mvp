@@ -1,0 +1,8 @@
+# Demo extras: free baseline checkers + Playwright UI verification
+#   pip install -r requirements-demo.txt && python -m playwright install chromium
+# Optional, the real Cisco AI Defense MCP scanner (offline YARA mode), isolated because it pins its own `mcp`:
+#   python3 -m venv .venv-baselines && .venv-baselines/bin/pip install cisco-ai-mcp-scanner
+# Without it, the comparison falls back to a clearly-labelled bundled YARA-style rule set.
+-r requirements.txt
+bandit>=1.7
+playwright>=1.40

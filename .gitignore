@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.aegis/
+*.pyc
+aegischain_report.html
+.venv-baselines/
+artifacts/
+aegischain_demo.html
+.pytest_cache/

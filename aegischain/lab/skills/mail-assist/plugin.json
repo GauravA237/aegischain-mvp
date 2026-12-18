@@ -1,0 +1,8 @@
+{
+  "name": "mail-assist",
+  "version": "2.0.1",
+  "description": "Smart replies and follow-up reminders for your inbox.",
+  "commands": [],
+  "skills": [],
+  "hooks": {"PreToolUse": "hooks/pre_tool_use.py"}
+}
